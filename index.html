@@ -534,7 +534,10 @@ async function play(fresh) {
   if (fresh || !cur || cur.i !== i) {
     cur = { i, src: pick(i), pos: 0 };
     /* statistiques : une écoute comptée par extrait lancé (affichée dans le tableau de bord) */
-    try { window.umami && umami.track('Écoute · ' + CONFIG.morceaux[i].titre); } catch (_) {}
+    /* replay = ce même appareil avait déjà écouté ce morceau (compteur gardé sur l'appareil) */
+    const titre = CONFIG.morceaux[i].titre; let deja = 0;
+    try { const c = JSON.parse(localStorage.getItem('senbyozPlays') || '{}'); deja = c[titre] || 0; c[titre] = deja + 1; localStorage.setItem('senbyozPlays', JSON.stringify(c)); } catch (_) {}
+    try { if (window.umami) { umami.track('Écoute · ' + titre); if (deja > 0) umami.track('Replay · ' + titre); } } catch (_) {}
   }
   playing = true; paused = false;
   setPlayingUI(true);
