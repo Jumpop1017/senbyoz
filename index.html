@@ -99,12 +99,23 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
     </div>
     </div>
   </div>
-  <h2 id="now"></h2>
+  <div class="trk" id="trk">
+    <h2 id="now"></h2>
+    <button class="like" id="like" aria-pressed="false" aria-label="J'aime ce morceau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.3-9.4C1.6 7.6 3.7 4.3 7.1 4.3c2 0 3.5 1.1 4.9 2.9 1.4-1.8 2.9-2.9 4.9-2.9 3.4 0 5.5 3.3 4.4 6.6-1.7 4.8-9.3 9.4-9.3 9.4z"/></svg></button>
+  </div>
 </main>
 
 <style>
 footer{padding:8px max(5cqw,16px) calc(7svh + env(safe-area-inset-bottom));text-align:center}
-h2{animation:rise .9s cubic-bezier(.2,.8,.2,1) 1.9s both;font-size:clamp(24px,7cqw,32px);min-height:1.05em;will-change:transform;text-align:center;margin-top:clamp(10px,3svh,28px);padding:0 16px}
+.trk{animation:rise .9s cubic-bezier(.2,.8,.2,1) 1.9s both;will-change:transform;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:clamp(10px,3svh,28px);padding:0 16px}
+h2{font-size:clamp(24px,7cqw,32px);min-height:1.05em;text-align:center;margin:0}
+/* bouton « j'aime » : cœur contour, se remplit en blanc lumineux avec un petit rebond */
+.like{all:unset;cursor:pointer;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.like svg{width:26px;height:26px;fill:transparent;stroke:var(--ink);stroke-width:1.8;transition:fill .25s,filter .25s,transform .25s}
+.like[aria-pressed=true] svg{fill:var(--ink);filter:drop-shadow(0 0 8px rgba(255,255,255,.85))}
+.like.pop svg{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.like:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 main{perspective:600px}
 footer{perspective:600px}
 .dots{animation:rise .9s cubic-bezier(.2,.8,.2,1) 2.1s both;display:flex;gap:2px;justify-content:center;margin:4px 0 12px}
@@ -223,6 +234,7 @@ function setActive(i) {
   vins[i].appendChild($('hud'));
   vins.forEach((v, k) => { const b = v.querySelector('.disc'); b.tabIndex = k === i ? 0 : -1; b.setAttribute('aria-label', k === i ? `Lecture / pause : ${CONFIG.morceaux[k].titre}` : CONFIG.morceaux[k].titre); });
   $('now').textContent = CONFIG.morceaux[i].titre;
+  showLike();
   [...$('dots').children].forEach((b, k) => b.firstChild.classList.toggle('on', k === i));
 }
 function goTo(target, ms = 520) {
@@ -292,7 +304,7 @@ render();
    Le logo, les vinyles et le titre décrivent une lente figure en huit (≈ 12 s par cycle). */
 const fx = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const h1 = document.querySelector('h1'), h2 = $('now'), plane = $('plane');
+  const h1 = document.querySelector('h1'), h2 = $('trk'), plane = $('plane');
   const T = 12, start = performance.now();
   function frame(now) {
     const t = (now - start) / 1000, w = 2 * Math.PI / T;
@@ -395,6 +407,27 @@ const fx = (() => {
     requestAnimationFrame(frame);
   }
 }
+
+/* ---------- « J'aime » par morceau ----------
+   Un like par appareil et par morceau (mémorisé sur l'appareil). Chaque like / retrait est envoyé
+   aux statistiques (« Like · titre » / « Unlike · titre ») : le tableau de bord fait le compte. */
+function likedSet() { try { return JSON.parse(localStorage.getItem('senbyozLikes') || '[]'); } catch (_) { return []; } }
+function showLike() {
+  const b = document.getElementById('like'); if (!b || active < 0) return;
+  const t = CONFIG.morceaux[active].titre, on = likedSet().includes(t);
+  b.setAttribute('aria-pressed', on);
+  b.setAttribute('aria-label', (on ? 'Je n\'aime plus ' : 'J\'aime ') + t);
+}
+document.getElementById('like').addEventListener('click', () => {
+  const b = document.getElementById('like'), t = CONFIG.morceaux[active].titre;
+  let l = likedSet(); const on = !l.includes(t);
+  l = on ? [...l, t] : l.filter(x => x !== t);
+  try { localStorage.setItem('senbyozLikes', JSON.stringify(l)); } catch (_) {}
+  try { window.umami && umami.track((on ? 'Like · ' : 'Unlike · ') + t); } catch (_) {}
+  showLike();
+  if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+});
+showLike();
 
 /* Pioche par morceau : les 3 extraits passent avant qu'un revienne, jamais le même deux fois de suite */
 const bags = CONFIG.morceaux.map(() => []), lastSrc = [];

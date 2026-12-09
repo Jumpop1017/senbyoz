@@ -56,13 +56,13 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
 .lab small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:4px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;position:relative}
 .live.on .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;animation:ping 1.4s ease-out infinite}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .k span{display:block;color:var(--mute);font-size:13px;font-weight:600}
 .k .num{font-size:clamp(26px,5vw,36px);margin-top:4px;font-variant-numeric:tabular-nums}
-.k.big{grid-column:span 3;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-@media(max-width:520px){.k.big{grid-column:span 2}}
+.k.big{grid-column:span 4;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+@media(max-width:620px){.k.big{grid-column:span 2}}
 .k.big .num{font-size:clamp(40px,9vw,64px);text-shadow:0 0 22px rgba(255,255,255,.35)}
 </style>
 <section class="hero">
@@ -74,6 +74,7 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
     <div class="k big"><span>Visiteurs uniques</span><div class="num" id="kVis">–</div></div>
     <div class="k"><span>Visites</span><div class="num" id="kVisits">–</div></div>
     <div class="k"><span>Pages vues</span><div class="num" id="kPv">–</div></div>
+    <div class="k"><span>J'aime</span><div class="num" id="kLikes">–</div></div>
     <div class="k"><span>Écoutes d'extraits</span><div class="num" id="kPlays">–</div></div>
   </div>
 </section>
@@ -115,6 +116,7 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
   <section class="card wide"><h2>D'où ils viennent <small>pays des visiteurs</small></h2><div class="map" id="mapBox"><svg id="map" role="img" aria-label="Carte du monde des visiteurs"></svg></div></section>
   <section class="card"><h2>Lieux</h2><div class="tabs" id="geoTabs"><button data-t="country" aria-pressed="true">Pays</button><button data-t="region" aria-pressed="false">Régions</button><button data-t="city" aria-pressed="false">Villes</button></div><div class="rows" id="geo"></div></section>
   <section class="card"><h2>En direct <small>dernières activités</small></h2><div class="feed" id="feed"></div></section>
+  <section class="card"><h2>Morceaux les plus likés <small>cœurs sur le site</small></h2><div class="rows" id="likes"></div></section>
   <section class="card"><h2>Morceaux écoutés</h2><div class="rows" id="tracks"></div></section>
   <section class="card"><h2>Appareils</h2><div class="tabs" id="devTabs"><button data-t="device" aria-pressed="true">Type</button><button data-t="os" aria-pressed="false">Système</button><button data-t="browser" aria-pressed="false">Navigateur</button></div><div class="rows" id="dev"></div></section>
   <section class="card"><h2>Provenance <small>sites qui envoient des visiteurs</small></h2><div class="rows" id="ref"></div></section>
@@ -286,6 +288,12 @@ async function loadAll() {
     const plays = (ev || []).filter(e => /^Écoute · /.test(e.x));
     $('kPlays').textContent = fmt(plays.reduce((a, b) => a + b.y, 0));
     rows($('tracks'), plays.map(e => ({ x: e.x.replace(/^Écoute · /, ''), y: e.y })), x => x.x);
+    /* likes = « Like · titre » moins « Unlike · titre » (un visiteur peut retirer son cœur) */
+    const lk = {};
+    for (const e of ev || []) { const m = /^(Un)?[Ll]ike · (.+)$/.exec(e.x); if (m) lk[m[2]] = (lk[m[2]] || 0) + (m[1] ? -e.y : e.y); }
+    const likes = Object.entries(lk).map(([x, y]) => ({ x, y: Math.max(0, y) })).filter(d => d.y > 0).sort((a, b) => b.y - a.y);
+    $('kLikes').textContent = fmt(likes.reduce((a, b) => a + b.y, 0));
+    rows($('likes'), likes, x => x.x);
     unitNow = r.unit; series = fill(pv.sessions || [], r);
     $('chartSub').textContent = { '24h': 'par heure, sur 24 h', '7j': 'par jour, sur 7 jours', '30j': 'par jour, sur 30 jours', 'tout': 'par jour, depuis le début' }[period];
     drawChart();
