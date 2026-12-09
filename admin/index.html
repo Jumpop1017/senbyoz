@@ -46,11 +46,13 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
 .card .num{font-size:clamp(34px,10vw,48px);margin-top:6px;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,255,255,.35)}
 .card h2{font-size:18px;margin-bottom:14px}
 .likes{display:grid;gap:14px}
-.lk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.lk{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.lk .rk{font-family:"Archivo Black",Impact,sans-serif;font-size:15px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--mute)}
+.lk.first .rk{background:#fff;color:#0b0b0b;box-shadow:0 0 12px rgba(255,255,255,.7)}
 .lk svg{width:22px;height:22px;fill:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
 .lk b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk .num{font-size:22px;margin:0;text-shadow:none}
-.bar{grid-column:2/-1;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar{grid-column:3/-1;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
 .bar>div{height:100%;border-radius:6px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7);transition:width .6s ease}
 .foot{margin-top:16px;color:var(--mute);font-size:12px;text-align:center}
 .gate{text-align:center;margin-top:16vh}
@@ -92,7 +94,8 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
       <div class="card"><span>Visiteurs</span><div class="num" id="kVis">–</div></div>
       <div class="card"><span>Extraits joués</span><div class="num" id="kPlays">–</div></div>
     </div>
-    <section class="card"><h2>J'aime par morceau</h2><div class="likes" id="likes"></div></section>
+    <section class="card" style="margin-bottom:12px"><h2>Classement des écoutes</h2><div class="likes" id="plays"></div></section>
+    <section class="card"><h2>Classement des j'aime</h2><div class="likes" id="likes"></div></section>
   </main>
   <p class="foot"><span id="foot"></span><button class="lock" id="lockBtn" hidden>Verrouiller</button></p>
 </div>
@@ -103,7 +106,18 @@ const SHARE_API = 'https://cloud.umami.is/analytics/eu/api/share/';
 const GATE = 'https://gateway-eu.umami.is/api';
 const TITRES = ['Kapès (feat. Lumii)', 'Set Sèpan', 'Jorja'];
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.3-9.4C1.6 7.6 3.7 4.3 7.1 4.3c2 0 3.5 1.1 4.9 2.9 1.4-1.8 2.9-2.9 4.9-2.9 3.4 0 5.5 3.3 4.4 6.6-1.7 4.8-9.3 9.4-9.3 9.4z"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 const $ = id => document.getElementById(id);
+/* classement : rang, icône, titre, nombre et barre lumineuse ; ex aequo = même rang */
+function ranking(el, obj, icon) {
+  const list = Object.entries(obj).map(([x, y]) => ({ x, y: Math.max(0, y) })).sort((a, b) => b.y - a.y || TITRES.indexOf(a.x) - TITRES.indexOf(b.x));
+  const max = Math.max(1, ...list.map(d => d.y));
+  let rank = 0, prev = null;
+  el.innerHTML = list.map((d, i) => {
+    if (d.y !== prev) { rank = i + 1; prev = d.y; }
+    return `<div class="lk${rank === 1 && d.y > 0 ? ' first' : ''}"><span class="rk">${rank}</span>${icon}<b>${esc(d.x)}</b><div class="num">${fmt(d.y)}</div><div class="bar"><div style="width:${(d.y / max * 100).toFixed(1)}%"></div></div></div>`;
+  }).join('');
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n || 0).toLocaleString('fr-FR');
 
@@ -183,16 +197,15 @@ var loadTotals = async function () {
     const [st, ev] = await Promise.all([api(`/websites/${wid}/stats?${span()}`), api(`/websites/${wid}/metrics?${span()}&type=event&limit=100`)]);
     const v = x => (x && typeof x === 'object') ? (x.value ?? 0) : (x || 0);
     countTo($('kVis'), v(st.visitors));
-    let plays = 0; const lk = Object.fromEntries(TITRES.map(t => [t, 0]));
+    let plays = 0; const lk = Object.fromEntries(TITRES.map(t => [t, 0])), pl = Object.fromEntries(TITRES.map(t => [t, 0]));
     for (const e of ev || []) {
-      if (/^Écoute · /.test(e.x)) plays += e.y;
+      if (/^Écoute · /.test(e.x)) { plays += e.y; const t = e.x.replace(/^Écoute · /, ''); pl[t] = (pl[t] || 0) + e.y; }
       const m = /^(Un)?[Ll]ike · (.+)$/.exec(e.x);
       if (m) lk[m[2]] = (lk[m[2]] || 0) + (m[1] ? -e.y : e.y);    /* un cœur retiré est décompté */
     }
     countTo($('kPlays'), plays);
-    const list = Object.entries(lk).map(([x, y]) => ({ x, y: Math.max(0, y) })).sort((a, b) => b.y - a.y);
-    const max = Math.max(1, ...list.map(d => d.y));
-    $('likes').innerHTML = list.map(d => `<div class="lk">${HEART}<b>${esc(d.x)}</b><div class="num">${fmt(d.y)}</div><div class="bar"><div style="width:${(d.y / max * 100).toFixed(1)}%"></div></div></div>`).join('');
+    ranking($('plays'), pl, PLAY);
+    ranking($('likes'), lk, HEART);
     lastOk = Date.now(); showFresh();
   } catch (e) { fail(e); }
 }
