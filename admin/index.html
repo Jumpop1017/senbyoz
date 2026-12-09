@@ -36,6 +36,10 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;position:relative}
 .live.on .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;animation:ping 1.4s ease-out infinite}
 
+.per{display:flex;justify-content:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;width:max-content;max-width:100%;margin:0 auto 14px}
+.per button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-weight:600;font-size:13px;color:var(--mute)}
+.per button[aria-pressed=true]{background:var(--ink);color:#0b0b0b}
+.per button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .card > span{display:block;color:var(--mute);font-size:13px;font-weight:600}
@@ -81,8 +85,11 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
       <div class="disc"></div>
       <div class="lab"><div><div class="num" id="liveN">–</div><small><span class="dot"></span>en ce moment</small></div></div>
     </div>
+    <div class="per" id="per" role="group" aria-label="Période">
+      <button data-p="24h" aria-pressed="false">24 h</button><button data-p="7j" aria-pressed="false">7 jours</button><button data-p="30j" aria-pressed="false">30 jours</button><button data-p="tout" aria-pressed="true">Tout</button>
+    </div>
     <div class="kpis">
-      <div class="card"><span>Visiteurs au total</span><div class="num" id="kVis">–</div></div>
+      <div class="card"><span>Visiteurs</span><div class="num" id="kVis">–</div></div>
       <div class="card"><span>Extraits joués</span><div class="num" id="kPlays">–</div></div>
     </div>
     <section class="card"><h2>J'aime par morceau</h2><div class="likes" id="likes"></div></section>
@@ -158,8 +165,18 @@ function gate(title, text) {
   $('foot').textContent = '';
 }
 
-/* depuis le début : toute la conservation d'Umami (6 mois sur l'offre gratuite) */
-const span = () => { const endAt = Date.now(); return `startAt=${endAt - 366 * 864e5}&endAt=${endAt}`; };
+/* période choisie (« Tout » = toute la conservation d'Umami, 6 mois sur l'offre gratuite) */
+let period = 'tout';
+try { period = localStorage.getItem('senbyozPeriod') || 'tout'; } catch (_) {}
+const SPANS = { '24h': 864e5, '7j': 7 * 864e5, '30j': 30 * 864e5, 'tout': 366 * 864e5 };
+const span = () => { const endAt = Date.now(); return `startAt=${endAt - (SPANS[period] || SPANS.tout)}&endAt=${endAt}`; };
+function showPeriod() { [...$('per').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.p === period)); }
+$('per').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  period = b.dataset.p; try { localStorage.setItem('senbyozPeriod', period); } catch (_) {}
+  showPeriod(); loadTotals();
+});
+showPeriod();
 
 async function loadTotals() {
   try {
