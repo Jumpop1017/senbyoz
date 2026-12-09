@@ -178,31 +178,31 @@ $('per').addEventListener('click', e => {
 });
 showPeriod();
 
-async function loadTotals() {
+var loadTotals = async function () {
   try {
     if (!wid) await connect();
     const [st, ev] = await Promise.all([api(`/websites/${wid}/stats?${span()}`), api(`/websites/${wid}/metrics?${span()}&type=event&limit=100`)]);
     const v = x => (x && typeof x === 'object') ? (x.value ?? 0) : (x || 0);
-    $('kVis').textContent = fmt(v(st.visitors));
+    countTo($('kVis'), v(st.visitors));
     let plays = 0; const lk = Object.fromEntries(TITRES.map(t => [t, 0]));
     for (const e of ev || []) {
       if (/^Écoute · /.test(e.x)) plays += e.y;
       const m = /^(Un)?[Ll]ike · (.+)$/.exec(e.x);
       if (m) lk[m[2]] = (lk[m[2]] || 0) + (m[1] ? -e.y : e.y);    /* un cœur retiré est décompté */
     }
-    $('kPlays').textContent = fmt(plays);
+    countTo($('kPlays'), plays);
     const list = Object.entries(lk).map(([x, y]) => ({ x, y: Math.max(0, y) })).sort((a, b) => b.y - a.y);
     const max = Math.max(1, ...list.map(d => d.y));
     $('likes').innerHTML = list.map(d => `<div class="lk">${HEART}<b>${esc(d.x)}</b><div class="num">${fmt(d.y)}</div><div class="bar"><div style="width:${(d.y / max * 100).toFixed(1)}%"></div></div></div>`).join('');
-    $('foot').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' · actualisation automatique';
+    lastOk = Date.now(); showFresh();
   } catch (e) { fail(e); }
 }
-async function loadLive() {
+var loadLive = async function () {
   try {
     if (!wid) await connect();
     const a = await api(`/websites/${wid}/active`);
     const n = a.visitors ?? a.x ?? 0;
-    $('liveN').textContent = fmt(n); $('live').classList.toggle('on', n > 0);
+    countTo($('liveN'), n); $('live').classList.toggle('on', n > 0); lastOk = Date.now(); showFresh();
   } catch (e) { fail(e); }
 }
 function fail(e) {
@@ -210,17 +210,44 @@ function fail(e) {
     try { localStorage.removeItem('senbyozAdminKey'); sessionStorage.removeItem('senbyozAdminKey'); } catch (_) {}
     gate('Accès expiré', "Ce code n'ouvre plus le tableau de bord. Demande un nouveau code."); shareId = ''; return;
   }
-  $('foot').textContent = 'Impossible de charger les statistiques pour le moment. Nouvel essai automatique dans une minute.';
+  $('foot').textContent = 'Connexion aux statistiques perdue · nouvel essai automatique…';
 }
 
 let timers = [];
+/* ---------- actualisation précise et réactive ----------
+   Direct toutes les 5 s, totaux toutes les 10 s, sans requêtes qui se chevauchent ; reprise immédiate
+   quand on revient sur la page ou que le réseau revient ; « mis à jour il y a … » à la seconde près. */
+let lastOk = 0, busyL = false, busyT = false;
+const _loadLive = loadLive, _loadTotals = loadTotals;
+loadLive = async () => { if (busyL) return; busyL = true; try { await _loadLive(); } finally { busyL = false; } };
+loadTotals = async () => { if (busyT) return; busyT = true; try { await _loadTotals(); } finally { busyT = false; } };
+function showFresh() {
+  if (!lastOk) return;
+  const s = Math.round((Date.now() - lastOk) / 1000);
+  $('foot').textContent = (s <= 2 ? "Mis à jour à l'instant" : s < 60 ? `Mis à jour il y a ${s} s` : `Mis à jour il y a ${Math.floor(s / 60)} min`) + ' · en direct';
+}
+/* les chiffres défilent jusqu'à leur nouvelle valeur */
+function countTo(el, to) {
+  const from = Number((el.dataset.v ?? '').replace(/\D/g, '')) || 0; el.dataset.v = String(to);
+  if (from === to || el.textContent === '–') { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), d = 600;
+  const step = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(from + (to - from) * e)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const refreshAll = () => { if (shareId && !$('app').hidden && !document.hidden) { loadLive(); loadTotals(); } };
+addEventListener('focus', refreshAll);
+addEventListener('online', refreshAll);
+addEventListener('pageshow', refreshAll);
 function start() {
   $('login').hidden = true; $('app').hidden = false; $('lockBtn').hidden = false;
   $('foot').textContent = 'Chargement…';
   loadTotals(); loadLive();
-  timers.push(setInterval(() => shareId && loadLive(), 15000), setInterval(() => shareId && loadTotals(), 60000));
+  timers.push(
+    setInterval(() => shareId && !document.hidden && loadLive(), 5000),
+    setInterval(() => shareId && !document.hidden && loadTotals(), 10000),
+    setInterval(showFresh, 1000));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && shareId && !$('app').hidden) { loadLive(); loadTotals(); } });
+document.addEventListener('visibilitychange', refreshAll);
 if (shareId) start(); else { $('login').hidden = false; $('code').focus(); }
 }
 </script>
