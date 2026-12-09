@@ -123,7 +123,6 @@ let shareId = '';
 try {
   localStorage.removeItem('senbyozAdmin');                 /* ancien lien (désactivé) */
   shareId = localStorage.getItem('senbyozAdminKey') || sessionStorage.getItem('senbyozAdminKey') || '';
-  localStorage.setItem('umami.disabled', '1');            /* l'appareil qui ouvre le dashboard est exclu des stats */
 } catch (_) {}
 if (location.hash) history.replaceState(null, '', location.pathname);
 $('login').addEventListener('submit', async e => {
@@ -238,7 +237,10 @@ const refreshAll = () => { if (shareId && !$('app').hidden && !document.hidden) 
 addEventListener('focus', refreshAll);
 addEventListener('online', refreshAll);
 addEventListener('pageshow', refreshAll);
+/* appareil admin : exclu des statistiques du site (même stockage que senbyoz.fr), dès que le code est validé */
+function markAdminDevice() { try { localStorage.setItem('umami.disabled', '1'); localStorage.setItem('senbyozAdminDevice', '1'); } catch (_) {} }
 function start() {
+  markAdminDevice();
   $('login').hidden = true; $('app').hidden = false; $('lockBtn').hidden = false;
   $('foot').textContent = 'Chargement…';
   loadTotals(); loadLive();

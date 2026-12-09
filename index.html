@@ -15,6 +15,8 @@ try {
   if (m === 'bmH19oWLvcO8') { localStorage.setItem('umami.disabled', '1'); sessionStorage.setItem('moiMsg', 'on'); }
   if (m === 'off') { localStorage.removeItem('umami.disabled'); sessionStorage.setItem('moiMsg', 'off'); }
   if (m) history.replaceState(null, '', location.pathname);
+  /* appareil déjà connecté au tableau de bord admin : jamais compté, même si le navigateur a effacé l'exclusion */
+  if (localStorage.getItem('senbyozAdminDevice') || localStorage.getItem('senbyozAdminKey')) localStorage.setItem('umami.disabled', '1');
 } catch (e) {}
 </script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="2b5ebf63-ce15-46eb-8e41-7d74f40f3904" data-domains="senbyoz.fr,www.senbyoz.fr"></script>
