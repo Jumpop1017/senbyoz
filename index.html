@@ -435,6 +435,24 @@ const fx = (() => {
   }
 }
 
+/* ---------- envoi fiable des statistiques ----------
+   Si l'outil de stats n'est pas encore chargé (connexion lente), l'action est mise en file
+   et envoyée dès qu'il est prêt : aucune écoute ni aucun like n'est perdu. */
+const statQueue = [];
+function stat(name) {
+  try { if (window.umami && umami.track) { umami.track(name); return; } } catch (_) {}
+  statQueue.push(name);
+  if (statQueue.length === 1) {
+    const t0 = Date.now();
+    const flush = () => {
+      if (window.umami && umami.track) { while (statQueue.length) { try { umami.track(statQueue.shift()); } catch (_) {} } }
+      else if (Date.now() - t0 < 20000) setTimeout(flush, 300);
+      else statQueue.length = 0;
+    };
+    setTimeout(flush, 300);
+  }
+}
+
 /* ---------- « J'aime » par morceau ----------
    Un like par appareil et par morceau (mémorisé sur l'appareil). Chaque like / retrait est envoyé
    aux statistiques (« Like · titre » / « Unlike · titre ») : le tableau de bord fait le compte. */
@@ -450,7 +468,7 @@ document.getElementById('like').addEventListener('click', () => {
   let l = likedSet(); const on = !l.includes(t);
   l = on ? [...l, t] : l.filter(x => x !== t);
   try { localStorage.setItem('senbyozLikes', JSON.stringify(l)); } catch (_) {}
-  try { window.umami && umami.track((on ? 'Like · ' : 'Unlike · ') + t); } catch (_) {}
+  stat((on ? 'Like · ' : 'Unlike · ') + t);
   showLike();
   if (on) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 });
@@ -537,7 +555,7 @@ async function play(fresh) {
     /* replay = ce même appareil avait déjà écouté ce morceau (compteur gardé sur l'appareil) */
     const titre = CONFIG.morceaux[i].titre; let deja = 0;
     try { const c = JSON.parse(localStorage.getItem('senbyozPlays') || '{}'); deja = c[titre] || 0; c[titre] = deja + 1; localStorage.setItem('senbyozPlays', JSON.stringify(c)); } catch (_) {}
-    try { if (window.umami) { umami.track('Écoute · ' + titre); if (deja > 0) umami.track('Replay · ' + titre); } } catch (_) {}
+    stat('Écoute · ' + titre); if (deja > 0) stat('Replay · ' + titre);
   }
   playing = true; paused = false;
   setPlayingUI(true);
