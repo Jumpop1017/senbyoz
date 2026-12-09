@@ -9,143 +9,134 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Tableau de bord privé de Senbyoz — même univers que le site : fond noir texturé, blanc lumineux,
-   vinyles, Archivo Black. Les données viennent d'Umami via le lien de partage privé (#identifiant). */
-:root{--bg:#0b0b0b;--ink:#f4f6fb;--mute:rgba(244,246,251,.58);--line:rgba(255,255,255,.1);--card:rgba(18,18,18,.72);--glow:rgba(255,255,255,.75)}
+/* Tableau de bord privé de Senbyoz — l'essentiel : visiteurs en direct, visiteurs au total,
+   extraits joués, j'aime par morceau. Accès protégé par un code ; données Umami. */
+:root{--ink:#f4f6fb;--mute:rgba(244,246,251,.58);--line:rgba(255,255,255,.1);--card:rgba(18,18,18,.72)}
 *{box-sizing:border-box;min-width:0}
 html{background:#000}
 body{margin:0;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100svh;overflow-x:clip;
   background:#0b0b0b url(fond.jpg) center top/cover fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:0;line-height:1.05}
-.wrap{max-width:1120px;margin:0 auto;padding:18px max(4vw,14px) 48px}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+.top{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px}
+.top img{height:50px;width:auto;animation:glow 3.2s ease-in-out infinite}
+.top h1{font:600 14px Inter,sans-serif;color:var(--mute)}
 @keyframes glow{0%,100%{filter:drop-shadow(0 0 4px rgba(255,255,255,.35))}50%{filter:drop-shadow(0 0 16px rgba(255,255,255,.85))}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
 
-<style>
-.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;margin-bottom:18px}
-.brand{display:flex;align-items:center;gap:12px}
-.brand img{height:46px;width:auto;animation:glow 3.2s ease-in-out infinite}
-.brand h1{font-size:15px;letter-spacing:0;color:var(--mute);font-family:Inter,sans-serif;font-weight:600}
-.per{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
-.per button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-weight:600;font-size:13px;color:var(--mute);min-height:20px}
-.per button[aria-pressed=true]{background:var(--ink);color:#0b0b0b}
-.per button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-</style>
-<div class="wrap">
-<header class="top">
-  <div class="brand"><img src="logo.png" alt="Senbyoz"><h1>Tableau de bord</h1></div>
-  <div class="per" id="per" role="group" aria-label="Période">
-    <button data-p="24h" aria-pressed="true">24 h</button><button data-p="7j" aria-pressed="false">7 jours</button><button data-p="30j" aria-pressed="false">30 jours</button><button data-p="tout" aria-pressed="false">Tout</button>
-  </div>
-</header>
-
-<style>
-.hero{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:center;margin-bottom:22px}
-@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
-.live{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto}
+.live{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:0 auto 22px}
 .disc{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#1b1818 0 2px,#0c0b0b 2px 4px);box-shadow:0 24px 50px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
 .disc::after{content:"";position:absolute;inset:4%;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,255,255,.08) 0 8deg,transparent 8deg 172deg,rgba(255,255,255,.06) 180deg 186deg,transparent 186deg)}
 .live.on .disc{animation:spin 2.4s linear infinite}
-.lab{position:absolute;inset:27%;border-radius:50%;background:#1d1d1d;display:grid;place-items:center;text-align:center;box-shadow:inset 0 0 0 3px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.12)}
-.lab .num{font-size:clamp(40px,11vw,58px);text-shadow:0 0 18px var(--glow)}
+.lab{position:absolute;inset:26%;border-radius:50%;background:#1d1d1d;display:grid;place-items:center;text-align:center;box-shadow:inset 0 0 0 3px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.12)}
+.lab .num{font-size:clamp(40px,12vw,56px);text-shadow:0 0 18px rgba(255,255,255,.75)}
 .lab small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:4px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;position:relative}
 .live.on .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;animation:ping 1.4s ease-out infinite}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media(max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.k span{display:block;color:var(--mute);font-size:13px;font-weight:600}
-.k .num{font-size:clamp(26px,5vw,36px);margin-top:4px;font-variant-numeric:tabular-nums}
-.k.big{grid-column:span 4;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-@media(max-width:620px){.k.big{grid-column:span 2}}
-.k.big .num{font-size:clamp(40px,9vw,64px);text-shadow:0 0 22px rgba(255,255,255,.35)}
-</style>
-<section class="hero">
-  <div class="live" id="live" aria-live="polite">
-    <div class="disc"></div>
-    <div class="lab"><div><div class="num" id="liveN">–</div><small><span class="dot"></span>en ce moment</small></div></div>
-  </div>
-  <div class="kpis">
-    <div class="k big"><span>Visiteurs uniques</span><div class="num" id="kVis">–</div></div>
-    <div class="k"><span>Visites</span><div class="num" id="kVisits">–</div></div>
-    <div class="k"><span>Pages vues</span><div class="num" id="kPv">–</div></div>
-    <div class="k"><span>J'aime</span><div class="num" id="kLikes">–</div></div>
-    <div class="k"><span>Écoutes d'extraits</span><div class="num" id="kPlays">–</div></div>
-  </div>
-</section>
 
-<style>
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.card.wide{grid-column:1/-1}
-.card h2{font-size:18px;margin-bottom:12px}
-.card h2 small{font-family:Inter,sans-serif;font-size:12px;color:var(--mute);font-weight:600;margin-left:8px}
-.empty{color:var(--mute);font-size:14px;padding:8px 0}
-.fig{position:relative;height:200px}
-.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.map{position:relative;aspect-ratio:2/1;max-height:440px;width:100%}
-.map svg{position:absolute;inset:0;width:100%;height:100%}
-.rows{display:grid;gap:9px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;align-items:center}
-.row b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);font-weight:600}
-.bar{grid-column:1/-1;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.card > span{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.card .num{font-size:clamp(34px,10vw,48px);margin-top:6px;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,255,255,.35)}
+.card h2{font-size:18px;margin-bottom:14px}
+.likes{display:grid;gap:14px}
+.lk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.lk svg{width:22px;height:22px;fill:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
+.lk b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk .num{font-size:22px;margin:0;text-shadow:none}
+.bar{grid-column:2/-1;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
 .bar>div{height:100%;border-radius:6px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7);transition:width .6s ease}
-.tabs{display:flex;gap:6px;margin:-4px 0 12px;flex-wrap:wrap}
-.tabs button{all:unset;cursor:pointer;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
-.tabs button[aria-pressed=true]{color:#0b0b0b;background:#fff;border-color:#fff}
-.feed{display:grid;gap:8px;max-height:330px;overflow:auto}
-.ev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
-.ev .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:13px;font-weight:700}
-.ev small{color:var(--mute);white-space:nowrap}
-.heat{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:3px;font-size:11px;color:var(--mute)}
-.heat div{aspect-ratio:1;border-radius:3px;background:rgba(255,255,255,.05)}
-.heat span{align-self:center}
-.foot{margin-top:18px;color:var(--mute);font-size:12px;text-align:center}
-.gate{max-width:440px;margin:18vh auto 0;text-align:center}
-.gate h2{font-size:26px;margin-bottom:10px}
+.foot{margin-top:16px;color:var(--mute);font-size:12px;text-align:center}
+.gate{text-align:center;margin-top:16vh}
+/* écran de connexion : code d'accès */
+.login{max-width:340px;margin:12vh auto 0;text-align:center}
+.login h2{font-size:24px;margin-bottom:8px}
+.login p{color:var(--mute);margin:0 0 18px;font-size:14px}
+.login input{width:100%;font:700 20px/1 Inter,sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase;color:var(--ink);background:rgba(18,18,18,.8);border:1px solid var(--line);border-radius:14px;padding:16px 12px;outline:none}
+.login input:focus{border-color:rgba(255,255,255,.6);box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.login button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:15px;border-radius:14px;background:#fff;color:#0b0b0b;font-weight:700;font-size:16px;box-shadow:0 0 18px rgba(255,255,255,.35)}
+.login button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.login .err{color:#ff8a8a;font-size:14px;min-height:1.5em;margin-top:10px}
+.login label{display:flex;gap:8px;justify-content:center;align-items:center;color:var(--mute);font-size:13px;margin-top:14px}
+.lock{all:unset;cursor:pointer;color:var(--mute);font-size:12px;font-weight:600;text-decoration:underline;margin-left:6px}
+.gate h2{font-size:24px;margin-bottom:10px}
 </style>
-<main id="app" class="grid">
-  <section class="card wide"><h2>Visiteurs <small id="chartSub"></small></h2><div class="fig"><svg id="chart" role="img" aria-label="Visiteurs dans le temps"></svg></div></section>
-  <section class="card wide"><h2>D'où ils viennent <small>pays des visiteurs</small></h2><div class="map" id="mapBox"><svg id="map" role="img" aria-label="Carte du monde des visiteurs"></svg></div></section>
-  <section class="card"><h2>Lieux</h2><div class="tabs" id="geoTabs"><button data-t="country" aria-pressed="true">Pays</button><button data-t="region" aria-pressed="false">Régions</button><button data-t="city" aria-pressed="false">Villes</button></div><div class="rows" id="geo"></div></section>
-  <section class="card"><h2>En direct <small>dernières activités</small></h2><div class="feed" id="feed"></div></section>
-  <section class="card"><h2>Morceaux les plus likés <small>cœurs sur le site</small></h2><div class="rows" id="likes"></div></section>
-  <section class="card"><h2>Morceaux écoutés</h2><div class="rows" id="tracks"></div></section>
-  <section class="card"><h2>Appareils</h2><div class="tabs" id="devTabs"><button data-t="device" aria-pressed="true">Type</button><button data-t="os" aria-pressed="false">Système</button><button data-t="browser" aria-pressed="false">Navigateur</button></div><div class="rows" id="dev"></div></section>
-  <section class="card"><h2>Provenance <small>sites qui envoient des visiteurs</small></h2><div class="rows" id="ref"></div></section>
-  <section class="card"><h2>Heures de visite <small>jour × heure</small></h2><div class="heat" id="heat"></div></section>
-</main>
-<p class="foot" id="foot">Chargement…</p>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img src="logo.png" alt="Senbyoz"><h1>Tableau de bord</h1></header>
+  <form class="login" id="login" hidden>
+    <h2>Accès privé</h2>
+    <p>Entre ton code d'accès pour ouvrir le tableau de bord.</p>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SBZ-XXXX-XXXX" aria-label="Code d'accès" maxlength="20">
+    <button type="submit" id="go">Entrer</button>
+    <div class="err" id="err" role="alert"></div>
+    <label><input type="checkbox" id="keep" checked style="width:auto"> Rester connecté sur cet appareil</label>
+  </form>
+  <main id="app" hidden>
+    <div class="live" id="live" aria-live="polite">
+      <div class="disc"></div>
+      <div class="lab"><div><div class="num" id="liveN">–</div><small><span class="dot"></span>en ce moment</small></div></div>
+    </div>
+    <div class="kpis">
+      <div class="card"><span>Visiteurs au total</span><div class="num" id="kVis">–</div></div>
+      <div class="card"><span>Extraits joués</span><div class="num" id="kPlays">–</div></div>
+    </div>
+    <section class="card"><h2>J'aime par morceau</h2><div class="likes" id="likes"></div></section>
+  </main>
+  <p class="foot"><span id="foot"></span><button class="lock" id="lockBtn" hidden>Verrouiller</button></p>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
 {
 const SHARE_API = 'https://cloud.umami.is/analytics/eu/api/share/';
 const GATE = 'https://gateway-eu.umami.is/api';
-const TZ = 'Europe/Paris';
+const TITRES = ['Kapès (feat. Lumii)', 'Set Sèpan', 'Jorja'];
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.3-9.4C1.6 7.6 3.7 4.3 7.1 4.3c2 0 3.5 1.1 4.9 2.9 1.4-1.8 2.9-2.9 4.9-2.9 3.4 0 5.5 3.3 4.4 6.6-1.7 4.8-9.3 9.4-9.3 9.4z"/></svg>';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n || 0).toLocaleString('fr-FR');
-const country = (() => { let d; try { d = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (_) {} return c => { try { return (d && c && d.of(c)) || c || 'Inconnu'; } catch (_) { return c || 'Inconnu'; } }; })();
-const countryEn = (() => { let d; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (_) {} return c => { try { return d.of(c); } catch (_) { return c; } }; })();
 
-/* ---------- accès : identifiant du lien de partage, dans le #… de l'adresse puis mémorisé sur l'appareil ---------- */
-let shareId = location.hash.slice(1);
+/* ---------- accès par code ----------
+   Le lien de partage Umami n'est écrit nulle part en clair : il est chiffré (AES-GCM) avec une clé
+   dérivée du code d'accès (PBKDF2, 600 000 tours). Sans le bon code, impossible de le retrouver. */
+const VAULT = { s: 'ovQeyBiw53s+RBJEXEwDOg==', i: 'OAOKTG4XR3fRjc8c', c: '7pfcrF9EDoP0gZCRJlKeby+DqxDCXXNcZyYe4fPjMPw=', n: 600000 };
+const b64 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));
+async function unlock(code) {
+  const norm = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(VAULT.s), iterations: VAULT.n, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(VAULT.i) }, key, b64(VAULT.c));
+  return new TextDecoder().decode(out);
+}
+let shareId = '';
 try {
-  if (shareId) { localStorage.setItem('senbyozAdmin', shareId); history.replaceState(null, '', location.pathname); }
-  else shareId = localStorage.getItem('senbyozAdmin') || '';
+  localStorage.removeItem('senbyozAdmin');                 /* ancien lien (désactivé) */
+  shareId = localStorage.getItem('senbyozAdminKey') || sessionStorage.getItem('senbyozAdminKey') || '';
   localStorage.setItem('umami.disabled', '1');            /* l'appareil qui ouvre le dashboard est exclu des stats */
 } catch (_) {}
-if (!shareId) gate('Lien incomplet', "Ouvre ce tableau de bord avec ton lien privé complet (celui qui se termine par #…).");
+if (location.hash) history.replaceState(null, '', location.pathname);
+$('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('code').value.trim(); if (!code) { $('err').textContent = 'Entre ton code.'; return; }
+  $('go').textContent = 'Vérification…'; $('err').textContent = '';
+  try {
+    const id = await unlock(code);
+    try { ($('keep').checked ? localStorage : sessionStorage).setItem('senbyozAdminKey', id); } catch (_) {}
+    shareId = id; start();
+  } catch (_) {
+    await new Promise(r => setTimeout(r, 900));
+    $('err').textContent = 'Code incorrect.'; $('code').select();
+  }
+  $('go').textContent = 'Entrer';
+});
+$('code').addEventListener('input', () => { $('err').textContent = ''; });
+$('lockBtn').addEventListener('click', () => {
+  try { localStorage.removeItem('senbyozAdminKey'); sessionStorage.removeItem('senbyozAdminKey'); } catch (_) {}
+  location.reload();
+});
 
 let token = '', wid = '';
 async function connect() {
@@ -161,174 +152,58 @@ async function api(path, retry = true) {
   return r.json();
 }
 function gate(title, text) {
-  $('app').outerHTML = `<div class="gate"><h2>${esc(title)}</h2><p style="color:var(--mute)">${esc(text)}</p></div>`;
+  $('app').hidden = false; $('login').hidden = true;
+  $('app').innerHTML = `<div class="gate"><h2>${esc(title)}</h2><p style="color:var(--mute)">${esc(text)}</p></div>`;
   $('foot').textContent = '';
-  throw 0;
 }
 
-/* ---------- périodes ---------- */
-let period = '24h';
-function range() {
-  const end = Date.now();
-  const spans = { '24h': [864e5, 'hour'], '7j': [7 * 864e5, 'day'], '30j': [30 * 864e5, 'day'], 'tout': [183 * 864e5, 'day'] };
-  const [ms, unit] = spans[period];
-  return { startAt: end - ms, endAt: end, unit };
-}
-const qs = (o) => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
-$('per').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  period = b.dataset.p;
-  [...$('per').children].forEach(x => x.setAttribute('aria-pressed', x === b));
-  loadAll();
-});
+/* depuis le début : toute la conservation d'Umami (6 mois sur l'offre gratuite) */
+const span = () => { const endAt = Date.now(); return `startAt=${endAt - 366 * 864e5}&endAt=${endAt}`; };
 
-/* ---------- rendus ---------- */
-function rows(el, data, label = x => x.x, max = 8) {
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">Pas encore de données sur cette période.</div>'; return; }
-  const top = data.slice(0, max), m = Math.max(...top.map(d => d.y)) || 1;
-  el.innerHTML = top.map(d => `<div class="row"><b>${esc(label(d))}</b><i>${fmt(d.y)}</i><div class="bar"><div style="width:${(d.y / m * 100).toFixed(1)}%"></div></div></div>`).join('');
-}
-const deviceFr = { mobile: 'Téléphone', laptop: 'Ordinateur portable', desktop: 'Ordinateur', tablet: 'Tablette' };
-
-let series = [], unitNow = 'hour';
-function drawChart() {
-  const s = $('chart'), W = s.clientWidth, H = s.clientHeight, pad = { l: 30, r: 6, t: 10, b: 22 };
-  if (!series.length) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" fill="rgba(244,246,251,.58)" text-anchor="middle" font-size="14">Pas encore de visites sur cette période</text>`; return; }
-  const n = series.length, max = Math.max(1, ...series.map(d => d.y)), bw = (W - pad.l - pad.r) / n;
-  const y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
-  const ticks = [0, Math.ceil(max / 2), max];
-  const lab = d => { const t = new Date(d.x); return unitNow === 'hour' ? t.toLocaleTimeString('fr-FR', { hour: '2-digit', hour12: false, timeZone: TZ }) : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
-  const every = Math.max(1, Math.ceil(n / (W < 520 ? 4 : 8)));
-  s.innerHTML = `<defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
-    ticks.map(t => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}" stroke="rgba(255,255,255,.08)"/><text x="${pad.l - 6}" y="${y(t) + 4}" fill="rgba(244,246,251,.5)" font-size="11" text-anchor="end">${t}</text>`).join('') +
-    series.map((d, i) => { const h = H - pad.b - y(d.y); return `<rect x="${(pad.l + i * bw + bw * 0.18).toFixed(1)}" y="${y(d.y).toFixed(1)}" width="${Math.max(1, bw * 0.64).toFixed(1)}" height="${Math.max(d.y ? 2 : 0, h).toFixed(1)}" rx="${Math.min(4, bw * 0.3).toFixed(1)}" fill="#fff" filter="url(#gl)" opacity="${d.y ? 0.95 : 0}"><title>${esc(lab(d))} : ${d.y}</title></rect>`; }).join('') +
-    series.map((d, i) => i % every ? '' : `<text x="${(pad.l + i * bw + bw / 2).toFixed(1)}" y="${H - 5}" fill="rgba(244,246,251,.5)" font-size="11" text-anchor="middle">${esc(lab(d))}</text>`).join('');
-}
-const ro1 = new ResizeObserver(drawChart); ro1.observe($('chart'));
-
-/* carte du monde (pays visités en blanc lumineux, petits territoires en points) */
-let world = null, countries = [], liveCountries = {};
-const SMALL = { MQ: [-61.02, 14.64], GP: [-61.55, 16.25], GF: [-53.1, 3.9], RE: [55.53, -21.11], YT: [45.17, -12.82], PF: [-149.4, -17.68], NC: [165.6, -21.3], SG: [103.82, 1.35], HK: [114.17, 22.32], MT: [14.4, 35.9], LU: [6.13, 49.61], MC: [7.42, 43.74], LC: [-60.98, 13.91], DM: [-61.37, 15.41], BB: [-59.54, 13.19], TT: [-61.22, 10.69], AD: [1.52, 42.51], BH: [50.56, 26.07], MU: [57.55, -20.35] };
-const ALIAS = { US: 'United States of America', CD: 'Dem. Rep. Congo', CF: 'Central African Rep.', BA: 'Bosnia and Herz.', DO: 'Dominican Rep.', CZ: 'Czechia', SS: 'S. Sudan', CI: "Côte d'Ivoire", GQ: 'Eq. Guinea', MK: 'Macedonia', SZ: 'eSwatini', KR: 'South Korea', KP: 'North Korea', LA: 'Laos', RU: 'Russia', VN: 'Vietnam', SY: 'Syria', IR: 'Iran', TZ: 'Tanzania', BO: 'Bolivia', VE: 'Venezuela', MD: 'Moldova', TW: 'Taiwan', PS: 'Palestine', FK: 'Falkland Is.', SB: 'Solomon Is.', EH: 'W. Sahara', TF: 'Fr. S. Antarctic Lands' };
-async function loadWorld() {
-  if (world) return;
-  try { world = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')).json(); } catch (_) { world = null; }
-}
-function drawMap() {
-  const s = $('map'); if (!window.d3 || !world) { s.innerHTML = ''; return; }
-  const W = s.clientWidth, H = s.clientHeight;
-  const feats = topojson.feature(world, world.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
-  const proj = d3.geoNaturalEarth1().fitExtent([[4, 4], [W - 4, H - 4]], { type: 'FeatureCollection', features: feats });
-  const path = d3.geoPath(proj);
-  const byName = {}; let max = 1;
-  for (const c of countries) { const nm = ALIAS[c.x] || countryEn(c.x); byName[nm] = (byName[nm] || 0) + c.y; max = Math.max(max, c.y); }
-  const fill = v => v ? `rgba(255,255,255,${(0.35 + 0.65 * Math.sqrt(v / max)).toFixed(2)})` : 'rgba(255,255,255,.07)';
-  let html = `<defs><filter id="mg" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g>`;
-  for (const f of feats) { const v = byName[f.properties.name] || 0; html += `<path d="${path(f)}" fill="${fill(v)}" stroke="rgba(0,0,0,.55)" stroke-width=".5" ${v ? 'filter="url(#mg)"' : ''}><title>${esc(f.properties.name)}${v ? ' : ' + v : ''}</title></path>`; }
-  html += '</g>';
-  for (const c of countries) if (SMALL[c.x]) { const [x, y] = proj(SMALL[c.x]); html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3 + 4 * Math.sqrt(c.y / max)).toFixed(1)}" fill="#fff" filter="url(#mg)"><title>${esc(country(c.x))} : ${c.y}</title></circle>`; }
-  /* pays des visiteurs connectés en ce moment : onde lumineuse */
-  for (const code of Object.keys(liveCountries)) {
-    let p = SMALL[code] ? proj(SMALL[code]) : null;
-    if (!p) { const f = feats.find(f => f.properties.name === (ALIAS[code] || countryEn(code))); if (f) p = path.centroid(f); }
-    if (p && isFinite(p[0])) html += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5" fill="none" stroke="#fff" stroke-width="2"><animate attributeName="r" from="4" to="18" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" from="1" to="0" dur="1.6s" repeatCount="indefinite"/></circle><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#fff"/>`;
-  }
-  s.innerHTML = html;
-}
-const ro2 = new ResizeObserver(drawMap); ro2.observe($('map'));
-
-function heat(data) {
-  const days = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'], order = [1, 2, 3, 4, 5, 6, 0];
-  const max = Math.max(1, ...data.flat());
-  let h = '<span></span>' + Array.from({ length: 24 }, (_, i) => `<span style="text-align:center">${i % 6 ? '' : i}</span>`).join('');
-  for (const d of order) h += `<span>${days[d]}</span>` + (data[d] || Array(24).fill(0)).map((v, i) => `<div title="${days[d]} ${i}h : ${v}" style="background:rgba(255,255,255,${v ? (0.18 + 0.82 * v / max).toFixed(2) : 0.05});${v ? 'box-shadow:0 0 8px rgba(255,255,255,.5)' : ''}"></div>`).join('');
-  $('heat').innerHTML = h;
-}
-
-/* ---------- chargement ---------- */
-let geoType = 'country', devType = 'device';
-async function metric(type, limit = 50) { const r = range(); return api(`/websites/${wid}/metrics?` + qs({ startAt: r.startAt, endAt: r.endAt, type, limit })); }
-async function loadGeo() {
-  const d = await metric(geoType);
-  rows($('geo'), d, x => geoType === 'country' ? country(x.x) : geoType === 'region' ? `${x.x.replace(/^[A-Z]{2}-/, '')} · ${country(x.country)}` : `${x.x} · ${country(x.country)}`);
-}
-async function loadDev() { const d = await metric(devType); rows($('dev'), d, x => devType === 'device' ? (deviceFr[x.x] || x.x) : x.x); }
-$('geoTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; geoType = b.dataset.t; [...$('geoTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b)); loadGeo().catch(fail); });
-$('devTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; devType = b.dataset.t; [...$('devTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b)); loadDev().catch(fail); });
-
-/* complète les heures / jours sans visite pour avoir une barre (vide) à chaque créneau */
-function fill(data, r) {
-  const out = [];
-  if (r.unit === 'hour') {
-    const m = {}; for (const d of data) m[new Date(d.x).toISOString().slice(0, 13)] = d.y;
-    for (let t = Math.floor(r.startAt / 36e5) * 36e5 + 36e5; t <= r.endAt; t += 36e5) { const k = new Date(t).toISOString().slice(0, 13); out.push({ x: k + ':00:00Z', y: m[k] || 0 }); }
-  } else {
-    const m = {}; for (const d of data) m[d.x.slice(0, 10)] = (m[d.x.slice(0, 10)] || 0) + d.y;
-    const day = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: TZ });
-    let first = Object.keys(m).sort()[0];
-    let t = r.startAt;
-    if (period === 'tout' && first) { while (day(t) < first) t += 864e5; }
-    for (; t <= r.endAt + 1; t += 864e5) { const k = day(t); if (!out.length || out[out.length - 1].k !== k) out.push({ k, x: k + 'T00:00:00Z', y: m[k] || 0 }); }
-  }
-  return out;
-}
-async function loadAll() {
+async function loadTotals() {
   try {
     if (!wid) await connect();
-    const r = range();
-    const [st, pv, ctry, ev, ref, wk] = await Promise.all([
-      api(`/websites/${wid}/stats?` + qs({ startAt: r.startAt, endAt: r.endAt })),
-      api(`/websites/${wid}/pageviews?` + qs({ startAt: r.startAt, endAt: r.endAt, unit: r.unit, timezone: TZ })),
-      metric('country'), metric('event'), metric('referrer', 10),
-      api(`/websites/${wid}/sessions/weekly?` + qs({ startAt: r.startAt, endAt: r.endAt, timezone: TZ })),
-      loadWorld()
-    ]);
+    const [st, ev] = await Promise.all([api(`/websites/${wid}/stats?${span()}`), api(`/websites/${wid}/metrics?${span()}&type=event&limit=100`)]);
     const v = x => (x && typeof x === 'object') ? (x.value ?? 0) : (x || 0);
-    $('kVis').textContent = fmt(v(st.visitors)); $('kVisits').textContent = fmt(v(st.visits)); $('kPv').textContent = fmt(v(st.pageviews));
-    const plays = (ev || []).filter(e => /^Écoute · /.test(e.x));
-    $('kPlays').textContent = fmt(plays.reduce((a, b) => a + b.y, 0));
-    rows($('tracks'), plays.map(e => ({ x: e.x.replace(/^Écoute · /, ''), y: e.y })), x => x.x);
-    /* likes = « Like · titre » moins « Unlike · titre » (un visiteur peut retirer son cœur) */
-    const lk = {};
-    for (const e of ev || []) { const m = /^(Un)?[Ll]ike · (.+)$/.exec(e.x); if (m) lk[m[2]] = (lk[m[2]] || 0) + (m[1] ? -e.y : e.y); }
-    const likes = Object.entries(lk).map(([x, y]) => ({ x, y: Math.max(0, y) })).filter(d => d.y > 0).sort((a, b) => b.y - a.y);
-    $('kLikes').textContent = fmt(likes.reduce((a, b) => a + b.y, 0));
-    rows($('likes'), likes, x => x.x);
-    unitNow = r.unit; series = fill(pv.sessions || [], r);
-    $('chartSub').textContent = { '24h': 'par heure, sur 24 h', '7j': 'par jour, sur 7 jours', '30j': 'par jour, sur 30 jours', 'tout': 'par jour, depuis le début' }[period];
-    drawChart();
-    countries = ctry || []; drawMap();
-    rows($('ref'), ref, x => x.x || 'Lien direct');
-    heat(wk || []);
-    await Promise.all([loadGeo(), loadDev()]);
+    $('kVis').textContent = fmt(v(st.visitors));
+    let plays = 0; const lk = Object.fromEntries(TITRES.map(t => [t, 0]));
+    for (const e of ev || []) {
+      if (/^Écoute · /.test(e.x)) plays += e.y;
+      const m = /^(Un)?[Ll]ike · (.+)$/.exec(e.x);
+      if (m) lk[m[2]] = (lk[m[2]] || 0) + (m[1] ? -e.y : e.y);    /* un cœur retiré est décompté */
+    }
+    $('kPlays').textContent = fmt(plays);
+    const list = Object.entries(lk).map(([x, y]) => ({ x, y: Math.max(0, y) })).sort((a, b) => b.y - a.y);
+    const max = Math.max(1, ...list.map(d => d.y));
+    $('likes').innerHTML = list.map(d => `<div class="lk">${HEART}<b>${esc(d.x)}</b><div class="num">${fmt(d.y)}</div><div class="bar"><div style="width:${(d.y / max * 100).toFixed(1)}%"></div></div></div>`).join('');
     $('foot').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' · actualisation automatique';
   } catch (e) { fail(e); }
 }
-function ago(t) { const s = Math.max(0, (Date.now() - new Date(t)) / 1000); return s < 60 ? "à l'instant" : s < 3600 ? `il y a ${Math.floor(s / 60)} min` : `il y a ${Math.floor(s / 3600)} h`; }
 async function loadLive() {
   try {
     if (!wid) await connect();
-    const [a, rt] = await Promise.all([api(`/websites/${wid}/active`), api(`/realtime/${wid}`).catch(() => null)]);
+    const a = await api(`/websites/${wid}/active`);
     const n = a.visitors ?? a.x ?? 0;
     $('liveN').textContent = fmt(n); $('live').classList.toggle('on', n > 0);
-    liveCountries = n > 0 && rt ? (rt.countries || {}) : {};
-    const evs = rt && rt.events ? rt.events.filter(e => e.__type !== 'session').slice(0, 14) : [];
-    $('feed').innerHTML = evs.length ? evs.map(e => {
-      const what = e.__type === 'event' ? (e.eventName || 'Action') : 'Ouverture du site';
-      const ic = e.device === 'mobile' ? 'Tél' : e.device === 'tablet' ? 'Tab' : 'PC';
-      return `<div class="ev"><span class="ic">${ic}</span><div><b>${esc(what)}</b><br><small>${esc(country(e.country))} · ${esc(e.os || '')}</small></div><small>${esc(ago(e.createdAt))}</small></div>`;
-    }).join('') : '<div class="empty">Aucune activité dans les 30 dernières minutes.</div>';
-    drawMap();
   } catch (e) { fail(e); }
 }
 function fail(e) {
-  if (e === 0) return;
+  if (String(e && e.message) === 'share') {
+    try { localStorage.removeItem('senbyozAdminKey'); sessionStorage.removeItem('senbyozAdminKey'); } catch (_) {}
+    gate('Accès expiré', "Ce code n'ouvre plus le tableau de bord. Demande un nouveau code."); shareId = ''; return;
+  }
   $('foot').textContent = 'Impossible de charger les statistiques pour le moment. Nouvel essai automatique dans une minute.';
-  if (String(e && e.message) === 'share') gate('Lien non valide', "Ce lien de tableau de bord n'est plus actif. Demande un nouveau lien.");
 }
 
-if (shareId) { loadAll(); loadLive(); setInterval(loadLive, 15000); setInterval(loadAll, 60000); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && shareId) { loadLive(); loadAll(); } });
+let timers = [];
+function start() {
+  $('login').hidden = true; $('app').hidden = false; $('lockBtn').hidden = false;
+  $('foot').textContent = 'Chargement…';
+  loadTotals(); loadLive();
+  timers.push(setInterval(() => shareId && loadLive(), 15000), setInterval(() => shareId && loadTotals(), 60000));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && shareId && !$('app').hidden) { loadLive(); loadTotals(); } });
+if (shareId) start(); else { $('login').hidden = false; $('code').focus(); }
 }
 </script>
 </body>
