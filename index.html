@@ -471,7 +471,11 @@ async function play(fresh) {
   if (!ctx) { $('now').textContent = 'Audio bloqué'; return; }
   try { if (ctx.state === 'suspended') await ctx.resume(); } catch (_) {}
   const i = active, my = ++session;
-  if (fresh || !cur || cur.i !== i) cur = { i, src: pick(i), pos: 0 };
+  if (fresh || !cur || cur.i !== i) {
+    cur = { i, src: pick(i), pos: 0 };
+    /* statistiques : une écoute comptée par extrait lancé (affichée dans le tableau de bord) */
+    try { window.umami && umami.track('Écoute · ' + CONFIG.morceaux[i].titre); } catch (_) {}
+  }
   playing = true; paused = false;
   setPlayingUI(true);
   try {
