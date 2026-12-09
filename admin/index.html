@@ -227,7 +227,7 @@ function fail(e) {
 
 let timers = [];
 /* ---------- actualisation précise et réactive ----------
-   Direct toutes les 5 s, totaux toutes les 10 s, sans requêtes qui se chevauchent ; reprise immédiate
+   Direct et totaux toutes les 3 s (Umami enregistre une écoute en ~4 s), sans requêtes qui se chevauchent ; reprise immédiate
    quand on revient sur la page ou que le réseau revient ; « mis à jour il y a … » à la seconde près. */
 let lastOk = 0, busyL = false, busyT = false;
 const _loadLive = loadLive, _loadTotals = loadTotals;
@@ -258,8 +258,8 @@ function start() {
   $('foot').textContent = 'Chargement…';
   loadTotals(); loadLive();
   timers.push(
-    setInterval(() => shareId && !document.hidden && loadLive(), 5000),
-    setInterval(() => shareId && !document.hidden && loadTotals(), 10000),
+    setInterval(() => shareId && !document.hidden && loadLive(), 3000),
+    setInterval(() => shareId && !document.hidden && loadTotals(), 3000),
     setInterval(showFresh, 1000));
 }
 document.addEventListener('visibilitychange', refreshAll);
