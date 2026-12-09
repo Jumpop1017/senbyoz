@@ -195,7 +195,7 @@ function drawChart() {
   const n = series.length, max = Math.max(1, ...series.map(d => d.y)), bw = (W - pad.l - pad.r) / n;
   const y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
   const ticks = [0, Math.ceil(max / 2), max];
-  const lab = d => { const t = new Date(d.x); return unitNow === 'hour' ? t.toLocaleTimeString('fr-FR', { hour: '2-digit', timeZone: TZ }) + 'h' : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: TZ }); };
+  const lab = d => { const t = new Date(d.x); return unitNow === 'hour' ? t.toLocaleTimeString('fr-FR', { hour: '2-digit', hour12: false, timeZone: TZ }) : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
   const every = Math.max(1, Math.ceil(n / (W < 520 ? 4 : 8)));
   s.innerHTML = `<defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
     ticks.map(t => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}" stroke="rgba(255,255,255,.08)"/><text x="${pad.l - 6}" y="${y(t) + 4}" fill="rgba(244,246,251,.5)" font-size="11" text-anchor="end">${t}</text>`).join('') +
@@ -254,6 +254,22 @@ async function loadDev() { const d = await metric(devType); rows($('dev'), d, x 
 $('geoTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; geoType = b.dataset.t; [...$('geoTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b)); loadGeo().catch(fail); });
 $('devTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; devType = b.dataset.t; [...$('devTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b)); loadDev().catch(fail); });
 
+/* complète les heures / jours sans visite pour avoir une barre (vide) à chaque créneau */
+function fill(data, r) {
+  const out = [];
+  if (r.unit === 'hour') {
+    const m = {}; for (const d of data) m[new Date(d.x).toISOString().slice(0, 13)] = d.y;
+    for (let t = Math.floor(r.startAt / 36e5) * 36e5 + 36e5; t <= r.endAt; t += 36e5) { const k = new Date(t).toISOString().slice(0, 13); out.push({ x: k + ':00:00Z', y: m[k] || 0 }); }
+  } else {
+    const m = {}; for (const d of data) m[d.x.slice(0, 10)] = (m[d.x.slice(0, 10)] || 0) + d.y;
+    const day = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: TZ });
+    let first = Object.keys(m).sort()[0];
+    let t = r.startAt;
+    if (period === 'tout' && first) { while (day(t) < first) t += 864e5; }
+    for (; t <= r.endAt + 1; t += 864e5) { const k = day(t); if (!out.length || out[out.length - 1].k !== k) out.push({ k, x: k + 'T00:00:00Z', y: m[k] || 0 }); }
+  }
+  return out;
+}
 async function loadAll() {
   try {
     if (!wid) await connect();
@@ -270,7 +286,7 @@ async function loadAll() {
     const plays = (ev || []).filter(e => /^Écoute · /.test(e.x));
     $('kPlays').textContent = fmt(plays.reduce((a, b) => a + b.y, 0));
     rows($('tracks'), plays.map(e => ({ x: e.x.replace(/^Écoute · /, ''), y: e.y })), x => x.x);
-    unitNow = r.unit; series = (pv.sessions || []).map(d => ({ x: d.x, y: d.y }));
+    unitNow = r.unit; series = fill(pv.sessions || [], r);
     $('chartSub').textContent = { '24h': 'par heure, sur 24 h', '7j': 'par jour, sur 7 jours', '30j': 'par jour, sur 30 jours', 'tout': 'par jour, depuis le début' }[period];
     drawChart();
     countries = ctry || []; drawMap();
