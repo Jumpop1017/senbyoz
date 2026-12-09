@@ -45,6 +45,7 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
 .card > span{display:block;color:var(--mute);font-size:13px;font-weight:600}
 .card > span em{font-style:normal;font-weight:400;opacity:.8}
 .card.wide{grid-column:1/-1}
+.card .note{margin-top:8px;color:var(--mute);font-size:11.5px;line-height:1.45}
 .rp{color:var(--mute);font-size:13px;font-weight:600;margin-top:4px}
 .lk small{grid-column:3/-1;color:var(--mute);font-size:12px;font-weight:600;margin-top:-4px}
 .card .num{font-size:clamp(34px,10vw,48px);margin-top:6px;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,255,255,.35)}
@@ -95,7 +96,7 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
       <button data-p="24h" aria-pressed="false">24 h</button><button data-p="7j" aria-pressed="false">7 jours</button><button data-p="30j" aria-pressed="false">30 jours</button><button data-p="tout" aria-pressed="true">Tout</button>
     </div>
     <div class="kpis">
-      <div class="card"><span>Visiteurs</span><div class="num" id="kVis">–</div></div>
+      <div class="card"><span>Visiteurs</span><div class="num" id="kVis">–</div><p class="note">Ce compteur indique le nombre de visiteurs uniques. Un appareil n'est compté qu'une fois par jour, même s'il revient plusieurs fois sur le site. Le chiffre n'augmente que lorsqu'un nouvel appareil se connecte.</p></div>
       <div class="card"><span>Extraits joués</span><div class="num" id="kPlays">–</div></div>
       <div class="card wide"><span>Replays <em>· écoutes d'un morceau déjà écouté sur le même appareil</em></span><div class="num" id="kReplays">–</div><div class="rp" id="rpRate"></div></div>
     </div>
