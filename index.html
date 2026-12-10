@@ -353,6 +353,14 @@ const shift = dir => goTo(nearest(rot) + dir * STEP);
    nouveau disque se lance tout seul une fois la roue posée */
 let navFrom = -1;
 function userNav() { unlockAudio(); if (navFrom < 0) navFrom = active; $('hint').classList.add('gone'); }
+/* option cachée : toucher le logo mène à la page secrète (fondu au noir avant de partir) */
+document.querySelector('.logo').addEventListener('click', () => {
+  document.body.style.transition = 'opacity .6s ease, filter .6s ease';
+  document.body.style.opacity = '0'; document.body.style.filter = 'blur(6px)';
+  try { finish(false); } catch (_) {}
+  setTimeout(() => { location.href = '/sablier/'; }, 600);
+});
+addEventListener('pageshow', e => { if (e.persisted) { document.body.style.opacity = ''; document.body.style.filter = ''; } });
 /* « swipe ! » : visible 5 s après son apparition, puis s'efface en fondu */
 setTimeout(() => $('hint').classList.add('gone'), 2300 + 900 + 5000);
 $('prev').addEventListener('click', () => { userNav(); shift(-1); });

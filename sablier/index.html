@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#000000">
+<title>Senbyoz</title>
+<style>
+/* Page secrète de Senbyoz (on y arrive en touchant le logo du site).
+   Pour l'instant : un sablier géant qui coule en boucle, dans le style du site. */
+*{box-sizing:border-box}
+html{background:#000}
+body{margin:0;min-height:100svh;display:grid;place-items:center;overflow:hidden;color:#f4f6fb;
+  background:#0b0b0b url(fond.jpg) center bottom/cover no-repeat;animation:pageIn 1.2s ease both}
+@media (min-width:900px) and (hover:hover){body{background:#01060a url(fond-pc.jpg) center bottom/cover no-repeat}}
+@keyframes pageIn{from{opacity:0}to{opacity:1}}
+.back{position:fixed;top:max(16px,env(safe-area-inset-top));left:16px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+  color:#fff;text-decoration:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.6;transition:opacity .3s,transform .3s}
+.back:hover,.back:focus-visible{opacity:1;transform:scale(1.08);outline:none}
+.back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.scene{perspective:900px}
+#hg{display:block;height:min(84svh,760px);width:auto;max-width:92vw;overflow:visible;animation:float 9s ease-in-out infinite;
+  filter:drop-shadow(0 0 18px rgba(255,255,255,.18))}
+@keyframes float{0%,100%{transform:translateY(-6px) rotateY(-7deg)}50%{transform:translateY(6px) rotateY(7deg)}}
+.frame{fill:#0d0d0d;stroke:rgba(255,255,255,.75);stroke-width:1.4}
+.glass{fill:rgba(255,255,255,.035);stroke:rgba(255,255,255,.85);stroke-width:1.5;animation:glow 3.2s ease-in-out infinite}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,255,255,.4))}50%{filter:drop-shadow(0 0 9px rgba(255,255,255,.95))}}
+.sand{fill:url(#sandG)}
+.shine{fill:none;stroke:rgba(255,255,255,.28);stroke-width:2.2;stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<a class="back" href="/" aria-label="Retour au site"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="scene">
+<svg id="hg" viewBox="0 0 200 340" role="img" aria-label="Sablier qui s'écoule">
+  <defs>
+    <linearGradient id="sandG" x1="0" x2="1">
+      <stop offset="0" stop-color="#bfc3c9"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#aeb2b8"/>
+    </linearGradient>
+    <clipPath id="topIn"><path id="topPath"/></clipPath>
+    <clipPath id="botIn"><path id="botPath"/></clipPath>
+  </defs>
+  <g id="flip">
+    <!-- montants et plateaux -->
+    <rect class="frame" x="14" y="4" width="172" height="14" rx="5"/>
+    <rect class="frame" x="14" y="322" width="172" height="14" rx="5"/>
+    <rect class="frame" x="22" y="18" width="7" height="304" rx="3"/>
+    <rect class="frame" x="171" y="18" width="7" height="304" rx="3"/>
+    <!-- sable -->
+    <path class="sand" id="sTop" clip-path="url(#topIn)"/>
+    <path class="sand" id="sBot" clip-path="url(#botIn)"/>
+    <rect class="sand" id="stream" x="99.1" width="1.8" rx=".9"/>
+    <g id="grains"></g>
+    <!-- verre -->
+    <path class="glass" id="glass"/>
+    <path class="shine" d="M58 44 Q54 90 78 136"/>
+    <path class="shine" d="M58 296 Q54 250 78 204"/>
+  </g>
+</svg>
+</div>
+<script>
+{
+/* géométrie : demi-largeur intérieure du verre selon la hauteur (bulbe du haut 24→170, bas symétrique) */
+const CX = 100, TOP = 24, NECK = 170, BOT = 316, NW = 3.2;
+const w = y => {                                   /* y dans le bulbe du haut */
+  const k = Math.min(1, Math.max(0, (y - TOP) / (NECK - TOP)));
+  return NW + (64 - NW) * Math.pow(Math.cos(k * Math.PI / 2), 0.9) * (k < 0.08 ? 0.9 + k * 1.25 : 1);
+};
+const wy = y => y <= NECK ? w(y) : w(340 - y);
+/* contour du verre */
+function glassPath() {
+  const L = [], R = [];
+  for (let y = TOP; y <= BOT; y += 2) { L.push(`${(CX - wy(y)).toFixed(2)},${y}`); R.unshift(`${(CX + wy(y)).toFixed(2)},${y}`); }
+  return `M${L.join(' L')} L${R.join(' L')} Z`;
+}
+const G = glassPath();
+document.getElementById('glass').setAttribute('d', G);
+/* intérieurs du haut et du bas, pour découper le sable */
+const half = (a, b) => { const L = [], R = []; for (let y = a; y <= b; y += 2) { L.push(`${(CX - wy(y)).toFixed(2)},${y}`); R.unshift(`${(CX + wy(y)).toFixed(2)},${y}`); } return `M${L.join(' L')} L${R.join(' L')} Z`; };
+document.getElementById('topPath').setAttribute('d', half(TOP, NECK));
+document.getElementById('botPath').setAttribute('d', half(NECK, BOT));
+
+const sTop = document.getElementById('sTop'), sBot = document.getElementById('sBot'), stream = document.getElementById('stream');
+const grains = document.getElementById('grains'), flip = document.getElementById('flip');
+const FULL = 62;                                  /* niveau du sable plein (haut) ; bas plein = miroir */
+const RUN = 14000, TURN = 1600;                   /* 14 s d'écoulement, 1,6 s de retournement */
+const NG = 14, gs = [];
+for (let i = 0; i < NG; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', (0.7 + Math.random() * 0.6).toFixed(2)); c.setAttribute('class', 'sand'); grains.appendChild(c); gs.push({ c, p: Math.random(), dx: (Math.random() - .5) * 2.4, v: 0.9 + Math.random() * 0.5 }); }
+
+/* niveaux calculés au volume : le sable qui quitte le haut est exactement celui qui arrive en bas */
+const cum = [0]; for (let y = TOP; y < BOT; y++) cum.push(cum[cum.length - 1] + 2 * wy(y + 0.5));
+const area = (a, b) => { const f = y => { const i = Math.max(0, Math.min(cum.length - 1, y - TOP)), i0 = Math.floor(i); return cum[i0] + (cum[Math.min(cum.length - 1, i0 + 1)] - cum[i0]) * (i - i0); }; return f(b) - f(a); };
+const VOL = area(FULL, NECK);
+function levelAbove(v, lo, hi) { let a = lo, b = hi; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (area(m, hi) > v) a = m; else b = m; } return (a + b) / 2; }
+function draw(t) {                                /* t : 0 (haut plein) → 1 (bas plein) */
+  const e = t;
+  /* haut : la surface descend, avec un petit creux au centre qui s'accentue */
+  const yl = levelAbove(VOL * (1 - e), TOP, NECK), dip = 3 + 16 * Math.min(1, e * 2.2) * (1 - e * 0.6);
+  let d = `M20,${yl.toFixed(2)}`;
+  for (let x = 20; x <= 180; x += 4) { const u = (x - CX) / 60; d += ` L${x},${(yl + dip * Math.exp(-u * u * 6)).toFixed(2)}`; }
+  sTop.setAttribute('d', d + ' L180,175 L20,175 Z');
+  sTop.style.opacity = t > 0.995 ? 0 : 1;
+  /* bas : un petit tas qui monte et s'aplatit en se remplissant */
+  const yb = levelAbove(VOL * e, NECK, BOT), peak = 26 * Math.sin(Math.PI * Math.min(1, e * 1.05)) * (1 - e * 0.7) + 2;
+  let b = `M20,${(yb + 4).toFixed(2)}`;
+  for (let x = 20; x <= 180; x += 4) { const u = (x - CX) / 48; b += ` L${x},${(yb - peak * Math.exp(-u * u * 2.2) + 4).toFixed(2)}`; }
+  sBot.setAttribute('d', b + ` L180,${BOT + 4} L20,${BOT + 4} Z`);
+  const top = yb - peak + 4, flowing = t > 0.004 && t < 0.985;
+  stream.setAttribute('y', NECK - 2); stream.setAttribute('height', Math.max(0, top - NECK + 2).toFixed(2)); stream.style.opacity = flowing ? 0.95 : 0;
+  for (const g of gs) {
+    g.p = (g.p + 0.022 * g.v) % 1;
+    g.c.setAttribute('cx', (CX + g.dx * g.p).toFixed(2)); g.c.setAttribute('cy', (NECK + (top - NECK) * g.p).toFixed(2));
+    g.c.style.opacity = flowing ? 0.9 : 0;
+  }
+}
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+let t0 = performance.now();
+function frame(now) {
+  const el = now - t0;
+  if (el < RUN) { flip.removeAttribute('transform'); draw(el / RUN); }
+  else if (el < RUN + TURN) { draw(1); const a = 180 * ease((el - RUN) / TURN); flip.setAttribute('transform', `rotate(${a.toFixed(2)} 100 170)`); }
+  else { t0 = now; flip.removeAttribute('transform'); draw(0); }   /* retourné = de nouveau plein en haut */
+  requestAnimationFrame(frame);
+}
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) draw(0.4); else requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
