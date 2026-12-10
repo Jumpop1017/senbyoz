@@ -161,7 +161,6 @@ svg{display:block}
 button{-webkit-tap-highlight-color:transparent}
 .per button,.seg button,.lock,.login button{transition:color .2s,background .25s,transform .15s}
 .per button:active,.seg button:active,.lock:active,.login button:active{transform:scale(.94)}
-.kpi:active{transform:scale(.98)}
 .seg{position:relative}
 .seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:var(--w,0);transform:translateX(var(--x,0));border-radius:7px;background:var(--lav);transition:transform .4s cubic-bezier(.3,1.3,.5,1),width .4s cubic-bezier(.3,1.3,.5,1)}
 .seg button{position:relative;z-index:1}
@@ -213,6 +212,16 @@ button{-webkit-tap-highlight-color:transparent}
   .grid{grid-template-columns:minmax(0,1fr) 320px;align-items:start}
   .foot .lock{display:none}
 }
+/* survol 3D (voir le script « survol 3D ») */
+.t3d{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));transition:transform .55s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.t3d.live{transition:transform .14s ease-out}
+.t3d.glare::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:radial-gradient(320px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.13),transparent 60%);opacity:var(--go,0);transition:opacity .45s}
+.tip{position:relative}
+.per button:hover,.seg button:hover{color:var(--ink)}
+.per button{display:inline-block}
+.per button:hover{transform:translateY(-2px) scale(1.06)}
+.admins{transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.admins:hover{transform:scale(1.06)}
 </style>
 </head>
 <body>
@@ -257,24 +266,24 @@ button{-webkit-tap-highlight-color:transparent}
       <div class="grid">
         <div class="col">
           <div class="kpis">
-            <div class="kpi g" data-in>
+            <div class="kpi g" data-in data-t3d="8,1.04,1">
               <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></svg></div>
               <div><div class="lbl">Visiteurs</div><div class="num" id="kVis">–</div><div class="what">personnes différentes venues sur le site</div></div>
               <div class="delta" id="dVis"></div>
             </div>
-            <div class="kpi p" data-in>
+            <div class="kpi p" data-in data-t3d="8,1.04,1">
               <div class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></div>
               <div><div class="lbl">Écoutes</div><div class="num" id="kPlays">–</div><div class="what">extraits lancés, toutes écoutes comprises</div></div>
               <div class="delta" id="dPlays"></div>
             </div>
-            <div class="kpi y" data-in>
+            <div class="kpi y" data-in data-t3d="8,1.04,1">
               <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg></div>
               <div><div class="lbl">Replays</div><div class="num" id="kReplays">–</div><div class="what" id="rpRate">morceaux réécoutés par la même personne</div></div>
               <div class="delta" id="dRep"></div>
             </div>
           </div>
 
-          <section class="hero" id="live" data-in aria-live="polite">
+          <section class="hero" id="live" data-in data-t3d="4,1.02,1" aria-live="polite">
             <div>
               <h2>En direct<br>sur le site</h2>
               <p id="liveTxt">Personnes qui écoutent ou parcourent le site en ce moment.</p>
@@ -304,10 +313,10 @@ button{-webkit-tap-highlight-color:transparent}
         <aside class="panel help" data-in>
           <h2>Comprendre les chiffres</h2>
           <p>Ce que compte chaque carte</p>
-          <div class="tip"><h3>Visiteurs</h3><p>Ce compteur indique le nombre de visiteurs uniques. Un appareil n'est compté qu'une fois par jour, même s'il revient plusieurs fois sur le site. Le chiffre n'augmente que lorsqu'un nouvel appareil se connecte.</p><div class="tags"><span>Uniques</span><span>1 fois par jour</span></div></div>
-          <div class="tip"><h3>Écoutes</h3><p>Chaque extrait lancé compte pour 1, même si c'est la même personne ou le même morceau. C'est le meilleur reflet de l'activité.</p><div class="tags"><span>Toutes les lectures</span></div></div>
-          <div class="tip"><h3>Replays</h3><p>Une écoute d'un morceau que la personne avait déjà écouté sur le même appareil. Beaucoup de replays = un morceau qui accroche.</p><div class="tags"><span>Réécoutes</span><span>Même appareil</span></div></div>
-          <div class="tip"><h3>En direct</h3><p>Les personnes actives sur le site durant les 5 dernières minutes. Tes appareils admin ne sont jamais comptés.</p><div class="tags"><span>5 min</span><span>Admins exclus</span></div></div>
+          <div class="tip" data-t3d="6,1.035,1"><h3>Visiteurs</h3><p>Ce compteur indique le nombre de visiteurs uniques. Un appareil n'est compté qu'une fois par jour, même s'il revient plusieurs fois sur le site. Le chiffre n'augmente que lorsqu'un nouvel appareil se connecte.</p><div class="tags"><span>Uniques</span><span>1 fois par jour</span></div></div>
+          <div class="tip" data-t3d="6,1.035,1"><h3>Écoutes</h3><p>Chaque extrait lancé compte pour 1, même si c'est la même personne ou le même morceau. C'est le meilleur reflet de l'activité.</p><div class="tags"><span>Toutes les lectures</span></div></div>
+          <div class="tip" data-t3d="6,1.035,1"><h3>Replays</h3><p>Une écoute d'un morceau que la personne avait déjà écouté sur le même appareil. Beaucoup de replays = un morceau qui accroche.</p><div class="tags"><span>Réécoutes</span><span>Même appareil</span></div></div>
+          <div class="tip" data-t3d="6,1.035,1"><h3>En direct</h3><p>Les personnes actives sur le site durant les 5 dernières minutes. Tes appareils admin ne sont jamais comptés.</p><div class="tags"><span>5 min</span><span>Admins exclus</span></div></div>
         </aside>
       </div>
     </div>
@@ -502,7 +511,7 @@ function drawRows() {
     const c = d[k] > 0 ? 'c' + rank : 'c0';
     const share = total ? Math.round(d[k] / total * 100) : 0;
     const sub = sortBy === 'likes' ? `${share} % des j'aime` : `${share} % des écoutes`;
-    return `<div class="row" data-t="${esc(d.t)}" data-w="${(d[k] / max * 100).toFixed(1)}%">
+    return `<div class="row" data-t3d="2.5,1.02,0" data-t="${esc(d.t)}" data-w="${(d[k] / max * 100).toFixed(1)}%">
       <span class="bub ${c}">${NOTE}</span>
       <div class="who"><div class="nm">${esc(d.t)}</div><div class="sub">${sub}</div></div>
       <span class="c">${fmt(d.pl)}</span><span class="c">${fmt(d.rp)}</span><span class="c">${fmt(d.lk)}</span>
@@ -614,7 +623,7 @@ function start() {
   markAdminDevice();
   $('login').hidden = true; $('app').hidden = false; $('lockBtn').hidden = false; $('side').hidden = false;
   setFresh('Chargement…');
-  document.querySelectorAll('[data-in]').forEach((el, i) => { el.style.animationDelay = (i * 70) + 'ms'; el.classList.add('enter'); });
+  document.querySelectorAll('[data-in]').forEach((el, i) => { el.style.animationDelay = (i * 70) + 'ms'; el.classList.add('enter'); el.addEventListener('animationend', ev => { if (ev.animationName === 'inUp') el.classList.remove('enter'); }); });
   requestAnimationFrame(() => { showPeriod(); moveSeg(); });
   loadTotals().then(() => { beat(); prefetch(); }); loadLive();
   timers.push(
@@ -626,6 +635,48 @@ function start() {
 }
 document.addEventListener('visibilitychange', refreshAll);
 if (shareId) start(); else { $('login').hidden = false; $('code').focus(); }
+}
+/* ---------- survol 3D : l'élément pivote vers le curseur et grossit un peu ----------
+   Souris : suit le pointeur. Tactile : petit « pop » 3D sous le doigt pendant l'appui.
+   Réglages par élément : data-t3d="inclinaison max (deg), grossissement, reflet (1/0)". */
+{
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = null;
+  const opts = el => { const [m, s, g] = (el.dataset.t3d || '').split(',').map(Number); return { max: m || 7, scale: s || 1.04, glare: g === 1 }; };
+  function set(el, e, soft) {
+    const o = opts(el), r = el.getBoundingClientRect();
+    const px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    const k = soft ? 0.6 : 1;
+    el.classList.add('t3d', 'live'); if (o.glare) el.classList.add('glare');
+    el.style.setProperty('--ry', ((px - 0.5) * 2 * o.max * k).toFixed(2) + 'deg');
+    el.style.setProperty('--rx', (-(py - 0.5) * 2 * o.max * k).toFixed(2) + 'deg');
+    el.style.setProperty('--s', 1 + (o.scale - 1) * (soft ? 0.8 : 1));
+    el.style.setProperty('--gx', (px * 100).toFixed(1) + '%'); el.style.setProperty('--gy', (py * 100).toFixed(1) + '%'); el.style.setProperty('--go', 1);
+  }
+  function reset(el) {
+    if (!el) return;
+    el.classList.remove('live');
+    el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.style.setProperty('--s', 1); el.style.setProperty('--go', 0);
+  }
+  if (!reduce) {
+    document.querySelectorAll('[data-t3d]').forEach(el => el.classList.add('t3d'));
+    document.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const el = e.target.closest && e.target.closest('[data-t3d]');
+      if (el !== cur) { reset(cur); cur = el; }
+      if (el) set(el, e, false);
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { reset(cur); cur = null; });
+    document.documentElement.addEventListener('mouseleave', () => { reset(cur); cur = null; });
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      const el = e.target.closest && e.target.closest('[data-t3d]');
+      if (el) { reset(cur); cur = el; set(el, e, true); }
+    }, { passive: true });
+    const up = e => { if (e.pointerType !== 'mouse') { reset(cur); cur = null; } };
+    document.addEventListener('pointerup', up, { passive: true });
+    document.addEventListener('pointercancel', up, { passive: true });
+  }
 }
 </script>
 </body>
