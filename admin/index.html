@@ -548,9 +548,9 @@ var loadLive = async function () {
   try {
     if (!wid) await connect();
     /* en direct = personnes actives ces 5 dernières minutes sur le site public ;
-       admins = tableaux de bord ouverts (signal toutes les 30 s, vus pendant 90 s) */
+       admins = tableaux de bord ouverts (signal toutes les 15 s, vus pendant 35 s) */
     const now = Date.now();
-    const [a, ad] = await Promise.all([api(`/websites/${wid}/stats?${q([now - 300e3, now])}`), api(`/websites/${wid}/stats?${q([now - 90e3, now], ADMIN_HOST)}`)]);
+    const [a, ad] = await Promise.all([api(`/websites/${wid}/stats?${q([now - 300e3, now])}`), api(`/websites/${wid}/stats?${q([now - 35e3, now], ADMIN_HOST)}`)]);
     const n = val(a.visitors);
     showAdmins(Math.max(1, val(ad.visitors)));
     countTo($('liveN'), n); $('live').classList.toggle('on', n > 0);
@@ -568,7 +568,7 @@ function showAdmins(n) {
 /* signal de présence de ce tableau de bord, envoyé à part (n'entre jamais dans les stats du site) */
 let beatAt = 0;
 async function beat() {
-  if (!wid || document.hidden || Date.now() - beatAt < 25000) return;
+  if (!wid || document.hidden || Date.now() - beatAt < 12000) return;
   beatAt = Date.now();
   try {
     await fetch('https://cloud.umami.is/api/send', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
@@ -622,7 +622,7 @@ function start() {
     setInterval(() => shareId && !document.hidden && loadTotals(), 3000),
     setInterval(showFresh, 1000),
     setInterval(prefetch, 20000),
-    setInterval(beat, 30000));
+    setInterval(beat, 15000));
 }
 document.addEventListener('visibilitychange', refreshAll);
 if (shareId) start(); else { $('login').hidden = false; $('code').focus(); }
