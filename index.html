@@ -314,7 +314,8 @@ function render() {
     v.style.opacity = k < 1 ? k.toFixed(3) : '';
     v.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px) brightness(${(0.6 + 0.4 * depth).toFixed(2)})` : 'none';
     v.style.zIndex = Math.round(depth * 100);
-    v.querySelector('.roll').style.transform = `rotate(${(-rot * 1.5 - q * 220).toFixed(1)}deg)`;
+    /* 1 tour complet par cran de la roue : au repos, chaque étiquette est toujours à l'endroit */
+    v.querySelector('.roll').style.transform = `rotate(${(-rot * (360 / STEP) - q * 220).toFixed(1)}deg)`;
   });
   /* le bouton play et l'anneau apparaissent une fois le disque de devant posé */
   const kf = introK(mod(Math.round(rot / STEP), N));
@@ -618,7 +619,20 @@ function tick() {
 }
 function setPlayingUI(on) {
   car.classList.toggle('playing', on);
-  vins.forEach((v, k) => v.classList.toggle('playing', on && k === active));
+  vins.forEach((v, k) => {
+    const sp = v.querySelector('.spin'), was = v.classList.contains('playing'), now = on && k === active;
+    if (now && !was) { sp.style.transition = 'none'; sp.style.transform = ''; }
+    /* à l'arrêt, le disque finit son tour en douceur et se pose étiquette à l'endroit */
+    if (!now && was) {
+      const m = new DOMMatrix(getComputedStyle(sp).transform), a = Math.atan2(m.b, m.a) * 180 / Math.PI;
+      sp.style.transition = 'none'; sp.style.transform = `rotate(${a}deg)`;
+      v.classList.remove('playing'); void sp.offsetWidth;
+      const rest = 360 - ((a + 360) % 360);
+      sp.style.transition = `transform ${Math.max(0.35, rest / 360 * 1.4).toFixed(2)}s cubic-bezier(.2,.6,.3,1)`;
+      sp.style.transform = `rotate(${a + rest}deg)`;
+    }
+    v.classList.toggle('playing', now);
+  });
   $('icon').innerHTML = on ? PAUSE : PLAY;
 }
 /* remise à zéro complète (fin de l'extrait, ou changement de vinyle) */
