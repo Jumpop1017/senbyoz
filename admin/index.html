@@ -235,7 +235,7 @@ button{-webkit-tap-highlight-color:transparent}
       <header class="top">
         <div class="brand"><img src="logo.png" alt="Senbyoz"><span>Tableau de bord</span></div>
         <div class="admins off" id="admins" title="Appareils admin qui ont le tableau de bord ouvert">
-          <div class="t"><span id="admT">Admins en ligne</span><small id="admS">bientôt disponible</small></div>
+          <div class="t"><span id="admT">Admins en ligne</span><small id="admS">…</small></div>
           <div class="av" id="admN">–</div>
         </div>
       </header>
@@ -399,7 +399,9 @@ function windows(p = period) {
   const len = SPANS[p] || SPANS.tout;
   return { cur: [end - len, end], prev: p === 'tout' ? null : [end - 2 * len, end - len] };
 }
-const q = w => `startAt=${Math.round(w[0])}&endAt=${Math.round(w[1])}`;
+/* seul le trafic du site public compte (les signaux des admins arrivent sous admin.senbyoz.fr) */
+const SITE = 'senbyoz.fr', ADMIN_HOST = 'admin.senbyoz.fr';
+const q = (w, host = SITE) => `startAt=${Math.round(w[0])}&endAt=${Math.round(w[1])}&hostname=${host}`;
 /* soulignement qui glisse sous l'onglet choisi */
 function moveInd(el, bar) {
   if (!el) return;
@@ -538,12 +540,33 @@ async function prefetch() {
 var loadLive = async function () {
   try {
     if (!wid) await connect();
-    const a = await api(`/websites/${wid}/active`);
-    const n = a.visitors ?? a.x ?? 0;
+    /* en direct = personnes actives ces 5 dernières minutes sur le site public ;
+       admins = tableaux de bord ouverts (signal toutes les 30 s, vus pendant 90 s) */
+    const now = Date.now();
+    const [a, ad] = await Promise.all([api(`/websites/${wid}/stats?${q([now - 300e3, now])}`), api(`/websites/${wid}/stats?${q([now - 90e3, now], ADMIN_HOST)}`)]);
+    const n = val(a.visitors);
+    showAdmins(Math.max(1, val(ad.visitors)));
     countTo($('liveN'), n); $('live').classList.toggle('on', n > 0);
     $('livePill').textContent = n > 0 ? `${plural(n, 'personne')} sur le site` : 'Personne pour l’instant';
     lastOk = Date.now(); showFresh();
   } catch (e) { fail(e); }
+}
+/* coin : nombre d'admins connectés au tableau de bord (toi compris) */
+function showAdmins(n) {
+  $('admins').classList.remove('off');
+  countTo($('admN'), n);
+  $('admT').textContent = n > 1 ? `${n} admins en ligne` : '1 admin en ligne';
+  $('admS').textContent = n > 1 ? 'toi et ' + (n - 1 > 1 ? `${n - 1} autres` : '1 autre') : 'toi seul';
+}
+/* signal de présence de ce tableau de bord, envoyé à part (n'entre jamais dans les stats du site) */
+let beatAt = 0;
+async function beat() {
+  if (!wid || document.hidden || Date.now() - beatAt < 25000) return;
+  beatAt = Date.now();
+  try {
+    await fetch('https://cloud.umami.is/api/send', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'event', payload: { website: wid, hostname: ADMIN_HOST, url: '/admin', title: 'Tableau de bord', language: navigator.language, screen: `${screen.width}x${screen.height}`, referrer: '' } }) });
+  } catch (_) { beatAt = 0; }
 }
 function fail(e) {
   if (String(e && e.message) === 'share') {
@@ -574,7 +597,7 @@ function countTo(el, to) {
   const step = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(from + (to - from) * e)); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-const refreshAll = () => { if (shareId && !$('app').hidden && !document.hidden) { loadLive(); loadTotals(); } };
+const refreshAll = () => { if (shareId && !$('app').hidden && !document.hidden) { beatAt = 0; beat(); loadLive(); loadTotals(); } };
 addEventListener('focus', refreshAll);
 addEventListener('online', refreshAll);
 addEventListener('pageshow', refreshAll);
@@ -586,12 +609,13 @@ function start() {
   setFresh('Chargement…');
   document.querySelectorAll('[data-in]').forEach((el, i) => { el.style.animationDelay = (i * 70) + 'ms'; el.classList.add('enter'); });
   requestAnimationFrame(() => { showPeriod(); moveSeg(); });
-  loadTotals().then(prefetch); loadLive();
+  loadTotals().then(() => { beat(); prefetch(); }); loadLive();
   timers.push(
     setInterval(() => shareId && !document.hidden && loadLive(), 3000),
     setInterval(() => shareId && !document.hidden && loadTotals(), 3000),
     setInterval(showFresh, 1000),
-    setInterval(prefetch, 20000));
+    setInterval(prefetch, 20000),
+    setInterval(beat, 30000));
 }
 document.addEventListener('visibilitychange', refreshAll);
 if (shareId) start(); else { $('login').hidden = false; $('code').focus(); }
