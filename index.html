@@ -136,7 +136,8 @@ footer{perspective:600px}
 .hint i{font-style:normal;font-size:16px;display:inline-block}
 .hint i:first-child{animation:nudgeL 1.6s ease-in-out infinite}
 .hint i:last-child{animation:nudgeR 1.6s ease-in-out infinite}
-.hint.gone{opacity:0;transform:translateY(6px)}
+.hint.gone{animation:hintOut 1.2s ease forwards}
+@keyframes hintOut{from{opacity:1}to{opacity:0;visibility:hidden}}
 @keyframes nudgeL{0%,100%{transform:translateX(0)}50%{transform:translateX(-5px)}}
 @keyframes nudgeR{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
 @keyframes hintglow{0%,100%{text-shadow:0 0 4px rgba(255,255,255,.2)}50%{text-shadow:0 0 12px rgba(255,255,255,.75)}}
