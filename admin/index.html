@@ -93,7 +93,7 @@ h1,h2,.num{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;margin:
       <div class="lab"><div><div class="num" id="liveN">–</div><small><span class="dot"></span>en ce moment</small></div></div>
     </div>
     <div class="per" id="per" role="group" aria-label="Période">
-      <button data-p="24h" aria-pressed="false">24 h</button><button data-p="7j" aria-pressed="false">7 jours</button><button data-p="30j" aria-pressed="false">30 jours</button><button data-p="tout" aria-pressed="true">Tout</button>
+      <button data-p="jour" aria-pressed="false">Aujourd'hui</button><button data-p="7j" aria-pressed="false">7 jours</button><button data-p="30j" aria-pressed="false">30 jours</button><button data-p="tout" aria-pressed="true">Tout</button>
     </div>
     <div class="kpis">
       <div class="card"><span>Visiteurs</span><div class="num" id="kVis">–</div><p class="note">Ce compteur indique le nombre de visiteurs uniques. Un appareil n'est compté qu'une fois par jour, même s'il revient plusieurs fois sur le site. Le chiffre n'augmente que lorsqu'un nouvel appareil se connecte.</p></div>
@@ -187,9 +187,14 @@ function gate(title, text) {
 
 /* période choisie (« Tout » = toute la conservation d'Umami, 6 mois sur l'offre gratuite) */
 let period = 'tout';
-try { period = localStorage.getItem('senbyozPeriod') || 'tout'; } catch (_) {}
+try { period = localStorage.getItem('senbyozPeriod') || 'tout'; if (period === '24h') period = 'jour'; } catch (_) {}
 const SPANS = { '24h': 864e5, '7j': 7 * 864e5, '30j': 30 * 864e5, 'tout': 366 * 864e5 };
-const span = () => { const endAt = Date.now(); return `startAt=${endAt - (SPANS[period] || SPANS.tout)}&endAt=${endAt}`; };
+/* « Aujourd'hui » : depuis minuit, heure de Paris */
+function sinceMidnight(now) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(now)).map(x => [x.type, x.value]));
+  return ((+p.hour % 24) * 3600 + +p.minute * 60 + +p.second) * 1000 + now % 1000;
+}
+const span = () => { const endAt = Date.now(); const len = period === 'jour' ? sinceMidnight(endAt) : (SPANS[period] || SPANS.tout); return `startAt=${endAt - len}&endAt=${endAt}`; };
 function showPeriod() { [...$('per').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.p === period)); }
 $('per').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
