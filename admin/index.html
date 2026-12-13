@@ -178,6 +178,17 @@ svg{display:block}
 .snd[aria-pressed=true]{color:var(--ink)}
 .snd:hover{transform:scale(1.1)}.snd:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
 .topr{display:flex;align-items:center;gap:12px}
+/* provenance des visiteurs */
+.geo .grow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
+.geo .grow:first-child{border-top:0}
+.geo .flag{width:34px;height:34px;border-radius:10px;background:#0c0c0c;border:1px solid #262626;display:grid;place-items:center;font-size:18px;grid-row:span 2}
+.geo .gn{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.geo .gs{color:var(--dim);font-size:12px}
+.geo .gc{grid-row:span 2;text-align:right;min-width:64px;font-variant-numeric:tabular-nums}
+.geo .gc b{display:block;font-size:16px;font-weight:600}.geo .gc small{color:var(--mute);font-size:11px}
+.geo .gbar{grid-column:2;height:4px;border-radius:4px;background:#232323;overflow:hidden;margin-top:4px}
+.geo .gbar>div{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--lav2),var(--lav));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.geo .empty{padding:22px 18px;color:var(--mute);font-size:13px;text-align:center}
 [hidden]{display:none!important}
 /* ---------- transitions ---------- */
 button{-webkit-tap-highlight-color:transparent}
@@ -332,6 +343,16 @@ button{-webkit-tap-highlight-color:transparent}
             <div class="thead"><span>Morceau</span><span>Écoutes</span><span>Replays</span><span>J'aime</span><span>Classement</span></div>
             <div id="rows"></div>
           </section>
+
+          <section class="panel geo" data-in>
+            <div class="ph">
+              <h2>D'où viennent les visiteurs</h2>
+              <div class="seg" id="geoBy" role="group" aria-label="Afficher par">
+                <button data-g="country" aria-pressed="true">Pays</button><button data-g="city" aria-pressed="false">Villes</button>
+              </div>
+            </div>
+            <div id="geoRows"><div class="empty">Chargement…</div></div>
+          </section>
         </div>
 
         <aside class="panel help" data-in>
@@ -466,7 +487,7 @@ $('per').addEventListener('click', e => {
   showPeriod(); swapAnim();
   /* affichage immédiat depuis le cache (déjà préchargé), puis relecture fraîche */
   const c = cache[period];
-  if (c) { cur = c.cur; prev = c.prev; drawKpis(); drawRows(); }
+  if (c) { cur = c.cur; prev = c.prev; drawKpis(); drawRows(); drawGeo(true); }
   loadTotals(true);
 });
 addEventListener('resize', () => { showPeriod(); moveSeg(); });
@@ -483,6 +504,45 @@ $('sortBy').addEventListener('click', e => {
   sortBy = b.dataset.s; [...$('sortBy').children].forEach(x => x.setAttribute('aria-pressed', x === b)); moveSeg(); drawRows();
 });
 moveSeg();
+
+/* ---------- provenance : pays et villes des visiteurs (déduits par Umami de l'adresse IP, sans la garder) ---------- */
+let geoBy = 'country';
+const PAYS = (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (_) { return null; } })();
+const paysNom = c => { if (!c || c.length !== 2) return 'Inconnu'; try { return PAYS ? PAYS.of(c.toUpperCase()) : c; } catch (_) { return c; } };
+const drapeau = c => c && /^[A-Za-z]{2}$/.test(c) ? String.fromCodePoint(...[...c.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0))) : '🌍';
+function moveGeo() {
+  const b = $('geoBy').querySelector('[aria-pressed=true]'); if (!b) return;
+  $('geoBy').style.setProperty('--w', b.offsetWidth + 'px'); $('geoBy').style.setProperty('--x', (b.offsetLeft - 3) + 'px');
+}
+$('geoBy').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.g === geoBy) return;
+  geoBy = b.dataset.g; [...$('geoBy').children].forEach(x => x.setAttribute('aria-pressed', x === b)); moveGeo(); drawGeo(true);
+});
+moveGeo();
+addEventListener('resize', moveGeo);
+document.fonts && document.fonts.ready.then(moveGeo);
+function drawGeo(fresh) {
+  if (!cur) return;
+  const list = (geoBy === 'city' ? cur.cities : cur.countries) || null;
+  if (list === null) { $('geoRows').innerHTML = `<div class="empty">${geoBy === 'city' ? 'Villes indisponibles pour le moment.' : 'Chargement…'}</div>`; return; }
+  const items = list.filter(r => r && r.y > 0).slice(0, 10);
+  if (!items.length) { $('geoRows').innerHTML = '<div class="empty">Aucun visiteur sur cette période.</div>'; return; }
+  const total = items.reduce((a, r) => a + r.y, 0), max = Math.max(...items.map(r => r.y));
+  const old = {}; for (const r of $('geoRows').querySelectorAll('.grow')) old[r.dataset.k] = r.querySelector('.gbar>div').style.width;
+  $('geoRows').innerHTML = items.map(r => {
+    const city = geoBy === 'city', cc = city ? (r.country || '') : r.x;
+    const name = city ? (r.x || 'Ville inconnue') : paysNom(r.x), sub = city ? (cc ? paysNom(cc) : '') : `${Math.round(r.y / total * 100)} % des visiteurs`;
+    const k = esc(geoBy + ':' + r.x), wv = (r.y / max * 100).toFixed(1) + '%';
+    return `<div class="grow" data-t3d="2.5,1.02,0" data-k="${k}" data-w="${wv}" style="position:relative">
+      <span class="flag">${drapeau(cc)}</span>
+      <div class="gn">${esc(name)}</div>
+      <div class="gc"><b>${fmt(r.y)}</b><small>visiteur${r.y > 1 ? 's' : ''}</small></div>
+      <div class="gs">${esc(sub)}</div>
+      <div class="gbar"><div style="width:${fresh ? '0%' : (old[k] || '0%')}"></div></div>
+    </div>`;
+  }).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => { for (const r of $('geoRows').children) { const b = r.querySelector('.gbar>div'); if (b) b.style.width = r.dataset.w; } }));
+}
 
 /* lecture des événements du site : écoutes, replays, j'aime (un cœur retiré est décompté) */
 function tally(ev) {
@@ -554,22 +614,36 @@ function drawRows() {
 }
 
 /* lit une période (et sa période de comparaison, relue toutes les 15 s) et la met en cache */
+const ROBOTS = new Set(['Boardman', 'Ashburn', 'Council Bluffs', 'The Dalles', 'Prineville', 'Quincy', 'Lenoir', 'Moncks Corner', 'Pryor', 'Forest City', 'Altoona', 'Papillion', 'Hillsboro', 'Santa Clara', 'San Jose', 'Columbus', 'Sterling', 'Leesburg', 'North Charleston']);
+const isRobot = r => r && ROBOTS.has(r.x) && (r.country || 'US') === 'US';
+/* retire les villes-robots : nombre à soustraire, pays et villes nettoyés */
+function cleanGeo(countries, cities) {
+  if (!Array.isArray(cities)) return { bots: 0, countries: Array.isArray(countries) ? countries : null, cities: null };
+  const minus = {}; let bots = 0;
+  for (const r of cities) if (isRobot(r)) { bots += r.y; minus[r.country || 'US'] = (minus[r.country || 'US'] || 0) + r.y; }
+  const cc = Array.isArray(countries) ? countries.map(r => ({ ...r, y: r.y - (minus[r.x] || 0) })).filter(r => r.y > 0).sort((a, b) => b.y - a.y) : null;
+  return { bots, countries: cc, cities: cities.filter(r => !isRobot(r)) };
+}
 async function fetchPeriod(p) {
   if (!wid) await connect();
   const w = windows(p), c = cache[p] || (cache[p] = { prevAt: 0 });
   const jobs = [api(`/websites/${wid}/stats?${q(w.cur)}`), api(`/websites/${wid}/metrics?${q(w.cur)}&type=event&limit=100`)];
+  /* pays et villes : une erreur ici ne bloque jamais le reste du tableau de bord.
+     Les robots des centres de données (villes ci-dessous) sont retirés des visiteurs et de la provenance. */
+  const geo = Promise.all([api(`/websites/${wid}/metrics?${q(w.cur)}&type=country&limit=100`).catch(() => null), api(`/websites/${wid}/metrics?${q(w.cur)}&type=city&limit=200`).catch(() => null)]);
   const needPrev = w.prev && Date.now() - c.prevAt > 15000;
-  if (needPrev) jobs.push(api(`/websites/${wid}/stats?${q(w.prev)}`), api(`/websites/${wid}/metrics?${q(w.prev)}&type=event&limit=100`));
-  const [st, ev, ps, pe] = await Promise.all(jobs);
-  c.cur = { visitors: val(st.visitors), ...tally(ev) };
-  if (!w.prev) c.prev = null; else if (needPrev) { c.prev = { visitors: val(ps.visitors), ...tally(pe) }; c.prevAt = Date.now(); }
+  if (needPrev) jobs.push(api(`/websites/${wid}/stats?${q(w.prev)}`), api(`/websites/${wid}/metrics?${q(w.prev)}&type=event&limit=100`), api(`/websites/${wid}/metrics?${q(w.prev)}&type=city&limit=200`).catch(() => null));
+  const [st, ev, ps, pe, pcity] = await Promise.all(jobs);
+  const [countries, cities] = await geo, g = cleanGeo(countries, cities);
+  c.cur = { visitors: Math.max(0, val(st.visitors) - g.bots), ...tally(ev), countries: g.countries, cities: g.cities };
+  if (!w.prev) c.prev = null; else if (needPrev) { c.prev = { visitors: Math.max(0, val(ps.visitors) - cleanGeo(null, pcity).bots), ...tally(pe) }; c.prevAt = Date.now(); }
   return c;
 }
 var loadTotals = async function () {
   try {
     const p = period, c = await fetchPeriod(p);
     if (p !== period) return;                 /* on a changé d'onglet entre-temps */
-    cur = c.cur; prev = c.prev; drawKpis(); drawRows();
+    cur = c.cur; prev = c.prev; drawKpis(); drawRows(); drawGeo();
     lastOk = Date.now(); showFresh();
   } catch (e) { fail(e); }
 }

@@ -19,7 +19,24 @@ try {
   if (localStorage.getItem('senbyozAdminDevice') || localStorage.getItem('senbyozAdminKey')) localStorage.setItem('umami.disabled', '1');
 } catch (e) {}
 </script>
-<script defer src="https://cloud.umami.is/script.js" data-website-id="2b5ebf63-ce15-46eb-8e41-7d74f40f3904" data-domains="senbyoz.fr,www.senbyoz.fr"></script>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="2b5ebf63-ce15-46eb-8e41-7d74f40f3904" data-domains="senbyoz.fr,www.senbyoz.fr" data-auto-track="false"></script>
+<script>
+/* La visite n'est comptée que pour une vraie personne : un geste (toucher, clic, défilement, clavier)
+   ou 6 s passées sur la page affichée. Les robots (aperçus de liens, scanners lancés depuis des
+   centres de données) repartent avant et ne faussent plus les visiteurs ni leur provenance. */
+window.senbyozPV = new Promise(done => {
+  const ua = navigator.userAgent || '';
+  if (navigator.webdriver || /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|lighthouse|pingdom|monitor/i.test(ua)) return;
+  const EV = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'];
+  let timer = 0, seen = 0;
+  const human = () => { EV.forEach(e => removeEventListener(e, human, true)); clearInterval(timer); done(); };
+  EV.forEach(e => addEventListener(e, human, { capture: true, passive: true }));
+  timer = setInterval(() => { if (document.visibilityState === 'visible' && document.hasFocus()) { if ((seen += 500) >= 6000) human(); } }, 500);
+}).then(() => new Promise(ok => {
+  const t0 = Date.now();
+  (function wait() { if (window.umami && umami.track) { try { umami.track(); } catch (_) {} ok(); } else if (Date.now() - t0 < 20000) setTimeout(wait, 300); })();
+}));
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -554,6 +571,10 @@ const fx = (() => {
    et envoyée dès qu'il est prêt : aucune écoute ni aucun like n'est perdu. */
 const statQueue = [];
 function stat(name) {
+  /* toujours après la visite (page vue) : l'action est rattachée au bon visiteur */
+  window.senbyozPV.then(() => statNow(name));
+}
+function statNow(name) {
   try { if (window.umami && umami.track) { umami.track(name); return; } } catch (_) {}
   statQueue.push(name);
   if (statQueue.length === 1) {
