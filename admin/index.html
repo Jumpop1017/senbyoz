@@ -282,7 +282,7 @@ button{-webkit-tap-highlight-color:transparent}
 
       <div class="tabs">
         <div class="per" id="per" role="group" aria-label="Période">
-          <button data-p="jour" aria-pressed="false">Aujourd'hui</button><button data-p="7j" aria-pressed="false">7 jours</button><button data-p="30j" aria-pressed="false">30 jours</button><button data-p="tout" aria-pressed="true">Tout</button><span class="ind" id="ind"></span>
+          <button data-p="jour" aria-pressed="false">Aujourd'hui</button><button data-p="hier" aria-pressed="false">Hier</button><button data-p="7j" aria-pressed="false">7 jours</button><button data-p="30j" aria-pressed="false">30 jours</button><button data-p="tout" aria-pressed="true">Tout</button><span class="ind" id="ind"></span>
         </div>
         <div class="fresh" id="fresh2"></div>
       </div>
@@ -428,7 +428,7 @@ function gate(title, text) {
 let period = 'tout';
 try { period = localStorage.getItem('senbyozPeriod') || 'tout'; if (period === '24h') period = 'jour'; } catch (_) {}
 const SPANS = { '7j': 7 * 864e5, '30j': 30 * 864e5, 'tout': 366 * 864e5 };
-const VS = { jour: "vs hier à la même heure", '7j': 'vs les 7 jours d’avant', '30j': 'vs les 30 jours d’avant' };
+const VS = { jour: "vs hier à la même heure", hier: 'vs avant-hier', '7j': 'vs les 7 jours d’avant', '30j': 'vs les 30 jours d’avant' };
 function sinceMidnight(now) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(now)).map(x => [x.type, x.value]));
   return ((+p.hour % 24) * 3600 + +p.minute * 60 + +p.second) * 1000 + now % 1000;
@@ -436,6 +436,8 @@ function sinceMidnight(now) {
 function windows(p = period) {
   const end = Date.now();
   if (p === 'jour') { const start = end - sinceMidnight(end); return { cur: [start, end], prev: [start - 864e5, end - 864e5] }; }
+  /* « Hier » : la journée complète d'hier (minuit → minuit, heure de Paris), comparée à avant-hier */
+  if (p === 'hier') { const m = end - sinceMidnight(end); return { cur: [m - 864e5, m], prev: [m - 2 * 864e5, m - 864e5] }; }
   const len = SPANS[p] || SPANS.tout;
   return { cur: [end - len, end], prev: p === 'tout' ? null : [end - 2 * len, end - len] };
 }
@@ -575,7 +577,7 @@ var loadTotals = async function () {
 let busyP = false;
 async function prefetch() {
   if (busyP || !shareId || document.hidden) return; busyP = true;
-  try { for (const p of ['jour', '7j', '30j', 'tout']) if (p !== period) await fetchPeriod(p).catch(() => {}); } finally { busyP = false; }
+  try { for (const p of ['jour', 'hier', '7j', '30j', 'tout']) if (p !== period) await fetchPeriod(p).catch(() => {}); } finally { busyP = false; }
 }
 var loadLive = async function () {
   try {
