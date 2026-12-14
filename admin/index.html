@@ -584,14 +584,18 @@ fetch('/stories/stories.json', { cache: 'no-store' }).then(r => r.ok ? r.json() 
 const ilya = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 function drawStories() {
   if (!cur) return;
-  const names = new Set([...bulles.map(b => b.nom), ...Object.keys(cur.sv || {})]);
+  /* une bulle renommée garde ses vues et réponses (anciens noms listés dans « anciens ») */
+  const alias = {}; for (const b of bulles) for (const a of (b.anciens || [])) alias[a] = b.nom;
+  const nm = n => alias[n] || n;
+  const svs = {}; for (const [k, v] of Object.entries(cur.sv || {})) svs[nm(k)] = (svs[nm(k)] || 0) + v;
+  const names = new Set([...bulles.map(b => b.nom), ...Object.keys(svs)]);
   if (!names.size) { $('stRows').innerHTML = '<div class="empty">Aucune story publiée.</div>'; return; }
   const now = Date.now();
   $('stRows').innerHTML = [...names].map(n => {
     const b = bulles.find(x => x.nom === n), items = (b && b.items) || [];
     const last = Math.max(0, ...items.map(it => Date.parse(it.date) || 0)), end = last + LIFE, on = last && now < end;
     const left = on ? Math.max(1, Math.round((end - now) / 3600e3)) : 0;
-    const v = (cur.sv || {})[n] || 0, r = replies.list.filter(x => x.bulle === n).length;
+    const v = svs[n] || 0, r = replies.list.filter(x => nm(x.bulle) === n).length;
     const poster = items[0] && (items[0].poster || items[0].src);
     return `<div class="srow${on ? '' : ' off'}" data-t3d="2.5,1.02,0" style="position:relative">
       <span class="av">${poster ? `<img src="${esc(poster)}" alt="">` : ''}</span>
