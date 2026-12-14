@@ -1,0 +1,15 @@
+{
+  "_aide": "Chaque bulle = un groupe de stories. Une story disparaît 48 h après sa date. type : video ou photo.",
+  "bulles": [
+    {
+      "id": "seminaire",
+      "nom": "Séminaire 🎶👨🏾‍🔬",
+      "items": [
+        { "type": "video", "src": "/stories/seminaire-1.mp4", "poster": "/stories/seminaire-1.jpg", "date": "2026-12-14T07:55:00+01:00" },
+        { "type": "video", "src": "/stories/seminaire-2.mp4", "poster": "/stories/seminaire-2.jpg", "date": "2026-12-14T07:55:00+01:00" },
+        { "type": "video", "src": "/stories/seminaire-3.mp4", "poster": "/stories/seminaire-3.jpg", "date": "2026-12-14T07:55:00+01:00" },
+        { "type": "video", "src": "/stories/seminaire-4.mp4", "poster": "/stories/seminaire-4.jpg", "date": "2026-12-14T07:55:00+01:00" }
+      ]
+    }
+  ]
+}

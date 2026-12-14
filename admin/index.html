@@ -189,6 +189,29 @@ svg{display:block}
 .geo .gbar{grid-column:2;height:4px;border-radius:4px;background:#232323;overflow:hidden;margin-top:4px}
 .geo .gbar>div{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--lav2),var(--lav));transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .geo .empty{padding:22px 18px;color:var(--mute);font-size:13px;text-align:center}
+/* section Stories */
+.stp .sbx{display:grid;gap:0}
+.srow{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 16px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}
+.srow:first-child{border-top:0}
+.srow .av{grid-row:span 2;width:50px;height:50px;border-radius:50%;padding:2px;background:conic-gradient(#fff,#777,#fff);position:relative}
+.srow.off .av{background:#3a3a3a}
+.srow .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--panel);display:block}
+.srow .sn{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .ss{color:var(--dim);font-size:12px;display:flex;align-items:center;gap:6px}
+.srow .ss i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.srow.off .ss i{background:#555;box-shadow:none}
+.srow .sk{grid-row:span 2;text-align:center;min-width:54px}
+.srow .sk b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.srow .sk small{color:var(--mute);font-size:11px}
+.rh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px;border-top:1px solid var(--line)}
+.rh h3{font-size:14px;font-weight:500;margin:0}.rh small{color:var(--mute);font-size:12px}
+.msgs{display:grid;gap:10px;padding:8px 18px 18px;max-height:420px;overflow:auto}
+.msg{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:11px 14px;animation:inUp .5s cubic-bezier(.2,.8,.2,1) both}
+.msg.new::before{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 1px var(--lav),0 0 18px rgba(169,159,242,.45);animation:fadeGlow 3s ease forwards;pointer-events:none}
+@keyframes fadeGlow{to{opacity:0}}
+.msg p{margin:0;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.msg small{display:block;color:var(--dim);font-size:11.5px;margin-top:6px}
+.toast.msg .ti{color:var(--lav);box-shadow:0 0 16px rgba(169,159,242,.4)}.toast.msg::after,.toast.msg::before{background:var(--lav)}
 [hidden]{display:none!important}
 /* ---------- transitions ---------- */
 button{-webkit-tap-highlight-color:transparent}
@@ -353,6 +376,13 @@ button{-webkit-tap-highlight-color:transparent}
             </div>
             <div id="geoRows"><div class="empty">Chargement…</div></div>
           </section>
+
+          <section class="panel stp geo" data-in>
+            <div class="ph"><h2>Stories</h2><small style="color:var(--mute);font-size:12px">vues et réponses</small></div>
+            <div class="sbx" id="stRows"><div class="empty">Chargement…</div></div>
+            <div class="rh"><h3>Réponses</h3><small id="repN"></small></div>
+            <div class="msgs" id="msgs"><div class="empty">Aucune réponse pour l'instant.</div></div>
+          </section>
         </div>
 
         <aside class="panel help" data-in>
@@ -487,7 +517,8 @@ $('per').addEventListener('click', e => {
   showPeriod(); swapAnim();
   /* affichage immédiat depuis le cache (déjà préchargé), puis relecture fraîche */
   const c = cache[period];
-  if (c) { cur = c.cur; prev = c.prev; drawKpis(); drawRows(); drawGeo(true); }
+  if (c) { cur = c.cur; prev = c.prev; drawKpis(); drawRows(); drawGeo(true); drawStories(); }
+  replies.at = 0; loadReplies();
   loadTotals(true);
 });
 addEventListener('resize', () => { showPeriod(); moveSeg(); });
@@ -544,15 +575,72 @@ function drawGeo(fresh) {
   requestAnimationFrame(() => requestAnimationFrame(() => { for (const r of $('geoRows').children) { const b = r.querySelector('.gbar>div'); if (b) b.style.width = r.dataset.w; } }));
 }
 
+/* ---------- section Stories : vues par bulle + réponses des visiteurs ----------
+   Bulles lues dans /stories/stories.json (48 h de vie) ; vues = ouvertures (« Story · nom ») ;
+   réponses = événements « Réponse story » avec le message, relus toutes les 5 s. */
+const LIFE = 48 * 3600e3;
+let bulles = [];
+fetch('/stories/stories.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { bulles = (j && j.bulles) || []; drawStories(); }).catch(() => {});
+const ilya = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+function drawStories() {
+  if (!cur) return;
+  const names = new Set([...bulles.map(b => b.nom), ...Object.keys(cur.sv || {})]);
+  if (!names.size) { $('stRows').innerHTML = '<div class="empty">Aucune story publiée.</div>'; return; }
+  const now = Date.now();
+  $('stRows').innerHTML = [...names].map(n => {
+    const b = bulles.find(x => x.nom === n), items = (b && b.items) || [];
+    const last = Math.max(0, ...items.map(it => Date.parse(it.date) || 0)), end = last + LIFE, on = last && now < end;
+    const left = on ? Math.max(1, Math.round((end - now) / 3600e3)) : 0;
+    const v = (cur.sv || {})[n] || 0, r = replies.list.filter(x => x.bulle === n).length;
+    const poster = items[0] && (items[0].poster || items[0].src);
+    return `<div class="srow${on ? '' : ' off'}" data-t3d="2.5,1.02,0" style="position:relative">
+      <span class="av">${poster ? `<img src="${esc(poster)}" alt="">` : ''}</span>
+      <div class="sn">${esc(n)}</div>
+      <div class="sk"><b>${fmt(v)}</b><small>vue${v > 1 ? 's' : ''}</small></div>
+      <div class="sk"><b>${fmt(r)}</b><small>réponse${r > 1 ? 's' : ''}</small></div>
+      <div class="ss"><i></i>${on ? `en ligne · encore ${left} h` : 'expirée'}${items.length ? ` · ${items.length} ${items.length > 1 ? 'stories' : 'story'}` : ''}</div>
+    </div>`;
+  }).join('');
+}
+const replies = { list: [], data: new Map(), at: 0, busy: false, first: true };
+async function loadReplies() {
+  if (replies.busy || !wid || document.hidden) return; replies.busy = true;
+  try {
+    const w = windows(), qs = `startAt=${Math.round(w.cur[0])}&endAt=${Math.round(w.cur[1])}`;
+    const res = await api(`/websites/${wid}/events?${qs}&search=${encodeURIComponent('Réponse story')}&pageSize=100&page=1`);
+    const evs = ((res && res.data) || []).filter(e => e.eventName === 'Réponse story' && e.hostname !== ADMIN_HOST);
+    const fresh = [];
+    for (const e of evs) {
+      if (!replies.data.has(e.id)) {
+        const d = await api(`/websites/${wid}/event-data/${e.id}`).catch(() => null);
+        const o = {}; for (const r of d || []) o[r.dataKey] = r.stringValue ?? r.numberValue;
+        replies.data.set(e.id, { id: e.id, t: Date.parse(e.createdAt), bulle: o.bulle || '', story: o.story, message: o.message || '', city: e.city || '', device: e.device || '' });
+        if (!replies.first && Date.parse(e.createdAt) > openedAt - 60e3) fresh.push(e.id);
+      }
+    }
+    replies.list = evs.map(e => replies.data.get(e.id)).filter(Boolean).sort((a, b) => b.t - a.t);
+    replies.first = false;
+    drawReplies(fresh);
+    for (const id of fresh.slice(0, 3)) { const r = replies.data.get(id); toast('msg', r.message, 1, r.bulle); }
+    drawStories();
+  } catch (_) {} finally { replies.busy = false; }
+}
+function drawReplies(fresh = []) {
+  $('repN').textContent = replies.list.length ? `${replies.list.length} sur la période` : '';
+  if (!replies.list.length) { $('msgs').innerHTML = '<div class="empty">Aucune réponse pour l\'instant.</div>'; return; }
+  $('msgs').innerHTML = replies.list.map(r => `<div class="msg${fresh.includes(r.id) ? ' new' : ''}"><p>${esc(r.message)}</p><small>${esc(r.bulle)}${r.story ? ` · story ${esc(r.story)}` : ''} · ${ilya(r.t)}${r.city ? ' · ' + esc(r.city) : ''}</small></div>`).join('');
+}
+
 /* lecture des événements du site : écoutes, replays, j'aime (un cœur retiré est décompté) */
 function tally(ev) {
   const z = () => Object.fromEntries(TITRES.map(t => [t, 0]));
-  const o = { plays: 0, replays: 0, pl: z(), rp: z(), lk: z() };
+  const o = { plays: 0, replays: 0, pl: z(), rp: z(), lk: z(), sv: {} };
   for (const e of ev || []) {
     let m;
     if ((m = /^Écoute · (.+)$/.exec(e.x))) { o.plays += e.y; o.pl[m[1]] = (o.pl[m[1]] || 0) + e.y; }
     else if ((m = /^Replay · (.+)$/.exec(e.x))) { o.replays += e.y; o.rp[m[1]] = (o.rp[m[1]] || 0) + e.y; }
     else if ((m = /^(Un)?[Ll]ike · (.+)$/.exec(e.x))) o.lk[m[2]] = (o.lk[m[2]] || 0) + (m[1] ? -e.y : e.y);
+    else if ((m = /^Story · (.+)$/.exec(e.x))) o.sv[m[1]] = (o.sv[m[1]] || 0) + e.y;
   }
   return o;
 }
@@ -643,7 +731,7 @@ var loadTotals = async function () {
   try {
     const p = period, c = await fetchPeriod(p);
     if (p !== period) return;                 /* on a changé d'onglet entre-temps */
-    cur = c.cur; prev = c.prev; drawKpis(); drawRows(); drawGeo();
+    cur = c.cur; prev = c.prev; drawKpis(); drawRows(); drawGeo(); drawStories();
     lastOk = Date.now(); showFresh();
   } catch (e) { fail(e); }
 }
@@ -746,11 +834,12 @@ function chime(kind) {
 }
 const ICON_LIKE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.3s-7.6-4.6-9.3-9.4C1.6 7.6 3.7 4.3 7.1 4.3c2 0 3.5 1.1 4.9 2.9 1.4-1.8 2.9-2.9 4.9-2.9 3.4 0 5.5 3.3 4.4 6.6-1.7 4.8-9.3 9.4-9.3 9.4z"/></svg>';
 const ICON_REP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg>';
-function toast(kind, title, n) {
+function toast(kind, title, n, sub) {
   const box = $('toasts'); while (box.children.length >= 4) box.firstElementChild.remove();
   const el = document.createElement('div'); el.className = 'toast ' + kind;
-  const head = kind === 'like' ? (n > 1 ? `${n} nouveaux j'aime` : "Nouveau j'aime") : (n > 1 ? `${n} nouveaux replays` : 'Extrait rejoué');
-  el.innerHTML = `<span class="ti">${kind === 'like' ? ICON_LIKE : ICON_REP}</span><span><b>${esc(head)}</b><small>${esc(title)} · à l'instant</small></span>`;
+  const head = kind === 'msg' ? `Réponse à ${sub}` : kind === 'like' ? (n > 1 ? `${n} nouveaux j'aime` : "Nouveau j'aime") : (n > 1 ? `${n} nouveaux replays` : 'Extrait rejoué');
+  const ICON_MSG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>';
+  el.innerHTML = `<span class="ti">${kind === 'msg' ? ICON_MSG : kind === 'like' ? ICON_LIKE : ICON_REP}</span><span><b>${esc(head)}</b><small>${esc(kind === 'msg' ? '« ' + title.slice(0, 90) + (title.length > 90 ? '…' : '') + ' »' : title + " · à l'instant")}</small></span>`;
   const bye = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 420); };
   el.addEventListener('click', bye); setTimeout(bye, 5000);
   box.appendChild(el); chime(kind);
@@ -782,14 +871,15 @@ function start() {
   setFresh('Chargement…');
   document.querySelectorAll('[data-in]').forEach((el, i) => { el.style.animationDelay = (i * 70) + 'ms'; el.classList.add('enter'); el.addEventListener('animationend', ev => { if (ev.animationName === 'inUp') el.classList.remove('enter'); }); });
   requestAnimationFrame(() => { showPeriod(); moveSeg(); });
-  loadTotals().then(() => { beat(); prefetch(); }); loadLive();
+  loadTotals().then(() => { beat(); prefetch(); loadReplies(); }); loadLive();
   timers.push(
     setInterval(() => shareId && !document.hidden && loadLive(), 3000),
     setInterval(() => shareId && !document.hidden && loadTotals(), 3000),
     setInterval(showFresh, 1000),
     setInterval(prefetch, 20000),
     setInterval(beat, 15000),
-    setInterval(watchEvents, 3000));
+    setInterval(watchEvents, 3000),
+    setInterval(loadReplies, 5000));
 }
 document.addEventListener('visibilitychange', refreshAll);
 if (shareId) start(); else { $('login').hidden = false; $('code').focus(); }
