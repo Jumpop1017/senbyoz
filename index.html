@@ -272,6 +272,7 @@ header.has-st .logo{width:min(74cqw,42svh,380px)}
 .sv-rep{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:10px;align-items:center;padding:28px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .sv-rep input{flex:1;min-width:0;font:500 15px/1.2 Inter,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.25);border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:12px 16px;outline:none;-webkit-appearance:none;transition:border-color .2s,background .2s}
 .sv-rep input::placeholder{color:rgba(255,255,255,.75)}
+.sv-rep input:disabled{opacity:.75;border-color:rgba(255,255,255,.35)}
 .sv-rep input:focus{border-color:#fff;background:rgba(0,0,0,.45)}
 .sv-send{all:unset;cursor:pointer;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;color:#fff;transition:transform .3s cubic-bezier(.3,1.6,.5,1),opacity .2s}
 .sv-send svg{width:24px;height:24px}
@@ -871,7 +872,8 @@ window.senbyozAudio = {
     sv.querySelector('#svAv').src = grp.items[0].poster || '';
     sv.querySelector('#svName').textContent = grp.nom;
     sv.querySelector('#svTime').textContent = ago(it.t);
-    msg.placeholder = 'Répondre à ' + grp.nom.replace(/[^\p{L}\p{N}\s'’-]/gu, '').trim() + '…';
+    msg.placeholder = 'Répondre à la story';
+    showReplied();
     bars.innerHTML = grp.items.map((_, k) => `<i><b style="width:${k < i ? 100 : 0}%"></b></i>`).join('');
     media.innerHTML = ''; cancelAnimationFrame(raf2);
     seenAdd(it.src);
@@ -918,6 +920,13 @@ window.senbyozAudio = {
   /* gestes : toucher gauche/droite, appui long = pause, glisser vers le bas = fermer */
   let p0 = null, pressT = 0;
   /* répondre : le message part dans les statistiques (visible dans le tableau de bord, section Stories) */
+  /* une seule réponse par visiteur et par bulle (mémorisé sur l'appareil) */
+  const repliedGet = () => { try { return JSON.parse(localStorage.getItem('senbyozReponses') || '[]'); } catch (_) { return []; } };
+  function showReplied() {
+    const done = groups[gi] && repliedGet().includes(groups[gi].id || groups[gi].nom);
+    msg.disabled = !!done; msg.value = ''; send.disabled = true;
+    msg.placeholder = done ? 'Réponse envoyée ✓' : 'Répondre à la story';
+  }
   let lastSend = 0;
   msg.addEventListener('focus', () => { sv.classList.add('typing'); setHold(true); });
   msg.addEventListener('blur', () => { sv.classList.remove('typing'); setTimeout(() => { if (isOpen && document.activeElement !== msg) setHold(false); }, 150); });
@@ -925,11 +934,13 @@ window.senbyozAudio = {
   sv.querySelector('#svRep').addEventListener('submit', e => {
     e.preventDefault();
     const text = msg.value.replace(/\s+/g, ' ').trim().slice(0, 300);
-    if (!text || Date.now() - lastSend < 5000) return;
+    const key = groups[gi].id || groups[gi].nom;
+    if (!text || Date.now() - lastSend < 5000 || repliedGet().includes(key)) return;
     lastSend = Date.now();
     const grp = groups[gi], data = { bulle: grp.nom, story: ii + 1, message: text };
     window.senbyozPV.then(() => { const t0 = Date.now(); (function go() { if (window.umami && umami.track) { try { umami.track('Réponse story', data); } catch (_) {} } else if (Date.now() - t0 < 20000) setTimeout(go, 300); })(); });
-    msg.value = ''; send.disabled = true; msg.blur();
+    try { const r = repliedGet(); r.push(key); localStorage.setItem('senbyozReponses', JSON.stringify(r.slice(-100))); } catch (_) {}
+    msg.value = ''; send.disabled = true; msg.blur(); showReplied();
     const ok = document.createElement('div'); ok.className = 'sv-sent'; ok.textContent = 'Message envoyé ✓';
     sv.querySelector('.sv-card').appendChild(ok); setTimeout(() => ok.remove(), 2300);
   });
