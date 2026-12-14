@@ -716,7 +716,22 @@ function cleanGeo(countries, cities) {
   const cc = Array.isArray(countries) ? countries.map(r => ({ ...r, y: r.y - (minus[r.x] || 0) })).filter(r => r.y > 0).sort((a, b) => b.y - a.y) : null;
   return { bots, countries: cc, cities: cities.filter(r => !isRobot(r)) };
 }
+/* historique corrigé : avant le 14/12 17 h 50, les écoutes de moins de 3 s (vinyles traversés en swipant)
+   sont retirées et les replays recalculés (table reconstituée à partir de l'horodatage des événements) */
+let CORR = [];
+const corrReady = fetch('corrections.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (d && Array.isArray(d.items)) CORR = d.items.map(([dt, i, c]) => ({ t: (d.base + dt) * 1000, m: d.titres[i], e: c & 2 ? 1 : 0, r: c & 1 ? 1 : 0 }));
+}).catch(() => {});
+function correct(o, w) {
+  for (const c of CORR) if (c.t >= w[0] && c.t <= w[1]) {
+    o.plays -= c.e; o.replays -= c.r;
+    o.pl[c.m] = Math.max(0, (o.pl[c.m] || 0) - c.e); o.rp[c.m] = Math.max(0, (o.rp[c.m] || 0) - c.r);
+  }
+  o.plays = Math.max(0, o.plays); o.replays = Math.max(0, o.replays);
+  return o;
+}
 async function fetchPeriod(p) {
+  await corrReady;
   if (!wid) await connect();
   const w = windows(p), c = cache[p] || (cache[p] = { prevAt: 0 });
   const jobs = [api(`/websites/${wid}/stats?${q(w.cur)}`), api(`/websites/${wid}/metrics?${q(w.cur)}&type=event&limit=100`)];
@@ -727,8 +742,8 @@ async function fetchPeriod(p) {
   if (needPrev) jobs.push(api(`/websites/${wid}/stats?${q(w.prev)}`), api(`/websites/${wid}/metrics?${q(w.prev)}&type=event&limit=100`), api(`/websites/${wid}/metrics?${q(w.prev)}&type=city&limit=200`).catch(() => null));
   const [st, ev, ps, pe, pcity] = await Promise.all(jobs);
   const [countries, cities] = await geo, g = cleanGeo(countries, cities);
-  c.cur = { visitors: Math.max(0, val(st.visitors) - g.bots), ...tally(ev), countries: g.countries, cities: g.cities };
-  if (!w.prev) c.prev = null; else if (needPrev) { c.prev = { visitors: Math.max(0, val(ps.visitors) - cleanGeo(null, pcity).bots), ...tally(pe) }; c.prevAt = Date.now(); }
+  c.cur = { visitors: Math.max(0, val(st.visitors) - g.bots), ...correct(tally(ev), w.cur), countries: g.countries, cities: g.cities };
+  if (!w.prev) c.prev = null; else if (needPrev) { c.prev = { visitors: Math.max(0, val(ps.visitors) - cleanGeo(null, pcity).bots), ...correct(tally(pe), w.prev) }; c.prevAt = Date.now(); }
   return c;
 }
 var loadTotals = async function () {
