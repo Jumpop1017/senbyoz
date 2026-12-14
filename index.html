@@ -143,7 +143,7 @@ h2{font-size:clamp(24px,7cqw,32px);min-height:1.05em;text-align:center;margin:0}
 .like.pop svg{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 .like:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
-main{perspective:600px}
+main{perspective:600px;width:100%;contain:paint}   /* Safari : les vinyles en 3D ne doivent jamais élargir la page */
 footer{perspective:600px}
 .dots{animation:rise .9s cubic-bezier(.2,.8,.2,1) 2.1s both;display:flex;gap:2px;justify-content:center;margin:4px 0 12px}
 .dots button{all:unset;cursor:pointer;padding:8px;display:grid}
@@ -184,6 +184,32 @@ footer{perspective:600px}
 @keyframes wave{from{transform:scale(1);opacity:.9}to{transform:scale(1.32);opacity:0}}
 .hint .hd{display:none}
 .arr,.spot{display:none}
+/* ---------- petits écrans (iPhone SE, petits Android) : tout resserré pour tenir sans défiler ---------- */
+@media (max-height:620px) and (max-width:899px){
+  header{padding-top:8px}
+  header.has-st{padding-top:6px}
+  header.has-st .stories{padding-bottom:4px}
+  header.has-st .sb .ring{width:44px;height:44px}
+  header.has-st .sb span{font-size:9.5px}
+  .logo,header.has-st .logo{width:min(48cqw,21svh,260px)}
+  main{padding:4px 0 0}
+  .car{--d:min(56cqw,29svh,250px)}
+  .trk{margin-top:4px}
+  h2{font-size:clamp(20px,6cqw,26px)}
+  .dots{margin:0 0 6px}
+  .dots button{padding:8px 6px}
+  .date{margin-top:4px}
+  .date .lbl{font-size:12px;margin-bottom:3px}
+  .cd b{font-size:clamp(20px,6.4cqw,26px)}
+  .cd span{font-size:10px;margin-top:2px}
+  footer{padding-top:2px;padding-bottom:calc(max(38px,7.5svh) + env(safe-area-inset-bottom))}   /* place pour les logos du bas du fond */
+}
+@media (max-height:500px) and (max-width:899px){
+  .car{--d:min(52cqw,26svh,210px)}
+  .logo,header.has-st .logo{width:min(42cqw,18svh,200px)}
+  header.has-st .sb .ring{width:40px;height:40px}
+  footer{padding-bottom:calc(max(30px,6.5svh) + env(safe-area-inset-bottom))}
+}
 /* ---------- ordinateur : mise en page en deux colonnes, effets à la souris ---------- */
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
   body{max-width:none;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"head car" "trk car" "foot car";align-content:center;column-gap:2vw;padding:4svh 5vw;box-shadow:none}
