@@ -274,7 +274,7 @@ header.has-st .sb .ring{width:54px;height:54px}
 header.has-st .sb span{font-size:10.5px}
 header.has-st .logo{width:min(58cqw,26svh,320px)}
 
-.sv{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(0,0,0,.92);touch-action:none;-webkit-user-select:none;user-select:none;perspective:1200px}
+.sv{position:fixed;inset:0;z-index:2000;contain:strict;overscroll-behavior:contain;display:grid;place-items:center;background:rgba(0,0,0,.92);touch-action:none;-webkit-user-select:none;user-select:none;perspective:1200px}
 .sv[hidden]{display:none}
 .sv-card{position:relative;width:100%;height:100%;overflow:hidden;background:#000;transform-origin:var(--ox,50%) var(--oy,10%);animation:svIn .7s cubic-bezier(.25,.8,.3,1) both}
 .sv.closing .sv-card{animation:svOut .5s cubic-bezier(.45,0,.55,1) both}
@@ -897,7 +897,7 @@ window.senbyozAudio = {
     const cr = card.getBoundingClientRect();
     card.style.setProperty('--ox', (r.left + r.width / 2 - cr.left) + 'px'); card.style.setProperty('--oy', (r.top + r.height / 2 - cr.top) + 'px');
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
-    isOpen = true; document.documentElement.style.overflow = 'hidden';
+    isOpen = true;
     stat('Story · ' + groups[g].nom);
     show(g, firstUnseen(g));
     sv.querySelector('#svClose').focus({ preventScroll: true });
@@ -907,11 +907,13 @@ window.senbyozAudio = {
     if (!isOpen) return; isOpen = false;
     cancelAnimationFrame(raf2); video.pause();
     sv.classList.add('closing');
-    setTimeout(() => { sv.hidden = true; sv.classList.remove('closing'); video.removeAttribute('src'); video.load(); media.innerHTML = '';
+    setTimeout(() => { sv.hidden = true; sv.classList.remove('closing'); video.removeAttribute('src'); video.load(); media.innerHTML = ''; sv.querySelector('.sv-card').style.transform = '';
       drawBubbles();
       const b = box.querySelector(`.sb[data-g="${gi}"]`); if (b) { b.classList.add('catch'); setTimeout(() => b.classList.remove('catch'), 650); }
     }, 480);
-    document.documentElement.style.overflow = '';
+    /* Safari : on remet la page bien droite après la story */
+    const fix = () => { if (scrollX) scrollTo(0, scrollY); const se = document.scrollingElement; if (se && se.scrollLeft) se.scrollLeft = 0; document.body.scrollLeft = 0; };
+    fix(); setTimeout(fix, 60); setTimeout(fix, 520);
     if (resumeAfter && window.senbyozAudio) window.senbyozAudio.release();
     resumeAfter = false;
     try { lastFocus && lastFocus.focus({ preventScroll: true }); } catch (_) {}
