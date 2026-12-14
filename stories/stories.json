@@ -1,5 +1,5 @@
 {
-  "_aide": "Chaque bulle = un groupe de stories. Une story disparaît 48 h après sa date. type : video ou photo. « anciens » = anciens noms de la bulle (pour garder ses vues et réponses dans le tableau de bord).",
+  "_aide": "Chaque bulle = un groupe de stories. Une story disparaît 48 h après sa date. type : video ou photo. « anciens » = anciens noms de la bulle (pour garder ses vues et réponses dans le tableau de bord). « apercu » = petite vidéo muette en boucle affichée dans la bulle (facultatif).",
   "bulles": [
     {
       "id": "seminaire",
@@ -32,7 +32,8 @@
       ],
       "anciens": [
         "Séminaire 🎶👨🏾‍🔬"
-      ]
+      ],
+      "apercu": "/stories/a-la-une-apercu.mp4"
     }
   ]
 }

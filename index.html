@@ -271,7 +271,7 @@ footer{perspective:600px}
 .sb .ring{position:relative;width:62px;height:62px;border-radius:50%;padding:2.5px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .sb .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#fff,#7d7f8a,#fff,#c9ccd4,#fff);animation:ringSpin 4s linear infinite;filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
 .sb.seen .ring::before{background:#3b3b3f;animation:none;filter:none}
-.sb .ring img{position:relative;display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2.5px solid #050505;background:#111}
+.sb .ring img,.sb .ring video{position:relative;display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2.5px solid #050505;background:#111;pointer-events:none}
 .sb span{max-width:88px;font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
 .sb.seen span{color:color-mix(in srgb,var(--ink) 65%,transparent)}
 .sb:active .ring{transform:scale(.92)}
@@ -876,9 +876,11 @@ window.senbyozAudio = {
     const seen = seenGet();
     box.innerHTML = groups.map((g, i) => {
       const all = g.items.every(it => seen.includes(it.src));
-      return `<button class="sb${all ? ' seen' : ''}" role="listitem" data-g="${i}" aria-label="Story ${esc(g.nom)}"><span class="ring"><img src="${esc(g.items[0].poster || g.items[0].src)}" alt="" loading="lazy"></span><span>${esc(g.nom)}</span></button>`;
+      return `<button class="sb${all ? ' seen' : ''}" role="listitem" data-g="${i}" aria-label="Story ${esc(g.nom)}"><span class="ring">${g.apercu ? `<video src="${esc(g.apercu)}" poster="${esc(g.items[0].poster || '')}" muted autoplay loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>` : `<img src="${esc(g.items[0].poster || g.items[0].src)}" alt="" loading="lazy">`}</span><span>${esc(g.nom)}</span></button>`;
     }).join('');
     box.hidden = !groups.length; head.classList.toggle('has-st', groups.length > 0);
+    /* aperçu vidéo muet dans la bulle (iOS exige muted en propriété) */
+    box.querySelectorAll('video').forEach(v => { v.muted = true; v.play().catch(() => {}); });
   }
   fetch('/stories/stories.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !Array.isArray(j.bulles)) return;
