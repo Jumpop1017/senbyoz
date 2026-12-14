@@ -267,7 +267,9 @@ header.has-st .logo{width:min(58cqw,26svh,320px)}
 .sb.catch .ring{animation:catchB .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes catchB{0%{transform:scale(.85)}50%{transform:scale(1.14)}100%{transform:scale(1)}}
 .sv-media{position:absolute;inset:0;display:grid;place-items:center;background:#000}
-.sv-media video,.sv-media img{width:100%;height:100%;object-fit:cover;display:block}
+/* la story s'affiche en entier (jamais rognée) ; un fond flouté de la même image remplit les bords */
+.sv-media video,.sv-media img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+.sv-bg{position:absolute;inset:-8%;background:center/cover no-repeat;filter:blur(28px) brightness(.55) saturate(1.2);transform:scale(1.1)}
 .sv-media .swap{animation:svSwap .35s ease both}
 @keyframes svSwap{from{opacity:.2;transform:scale(1.03)}to{opacity:1;transform:none}}
 .sv-top{position:absolute;left:0;right:0;top:0;z-index:3;padding:calc(10px + env(safe-area-inset-top)) 10px 26px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
@@ -898,6 +900,7 @@ window.senbyozAudio = {
     showReplied();
     bars.innerHTML = grp.items.map((_, k) => `<i><b style="width:${k < i ? 100 : 0}%"></b></i>`).join('');
     media.innerHTML = ''; cancelAnimationFrame(raf2);
+    const bg = document.createElement('div'); bg.className = 'sv-bg'; bg.style.backgroundImage = `url("${it.poster || (it.type === 'photo' ? it.src : '')}")`; media.appendChild(bg);
     seenAdd(it.src);
     if (it.type === 'photo') {
       video.pause();
