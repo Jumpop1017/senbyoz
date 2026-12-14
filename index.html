@@ -241,11 +241,22 @@ header.has-st .logo{width:min(74cqw,42svh,380px)}
 
 .sv{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(0,0,0,.92);touch-action:none;-webkit-user-select:none;user-select:none;perspective:1200px}
 .sv[hidden]{display:none}
-.sv-card{position:relative;width:100%;height:100%;overflow:hidden;background:#000;transform-origin:var(--ox,50%) var(--oy,10%);animation:svIn .45s cubic-bezier(.2,.9,.25,1) both}
-.sv.closing .sv-card{animation:svOut .32s cubic-bezier(.5,0,.8,.3) both}
-.sv.closing{transition:background .32s;background:rgba(0,0,0,0)}
-@keyframes svIn{from{transform:scale(.18) rotateX(18deg);opacity:0;border-radius:50%}to{transform:none;opacity:1;border-radius:0}}
-@keyframes svOut{to{transform:scale(.2) rotateX(-12deg);opacity:0;border-radius:50%}}
+.sv-card{position:relative;width:100%;height:100%;overflow:hidden;background:#000;transform-origin:var(--ox,50%) var(--oy,10%);animation:svIn .7s cubic-bezier(.25,.8,.3,1) both}
+.sv.closing .sv-card{animation:svOut .5s cubic-bezier(.45,0,.55,1) both}
+.sv.closing{transition:background .5s;background:rgba(0,0,0,0)}
+/* ouverture : la story jaillit de la bulle, dépasse un peu, puis se pose (rebond doux) */
+@keyframes svIn{0%{transform:scale(.18) rotateX(18deg);opacity:0;border-radius:50%}
+  55%{transform:scale(1.035) rotateX(-2deg);opacity:1;border-radius:22px}
+  75%{transform:scale(.988) rotateX(.6deg);border-radius:8px}
+  90%{transform:scale(1.004)}
+  100%{transform:none;opacity:1;border-radius:0}}
+/* fermeture : petit élan vers l'avant, puis la story retourne dans sa bulle */
+@keyframes svOut{0%{transform:none;opacity:1}
+  22%{transform:scale(1.03);border-radius:18px}
+  100%{transform:scale(.16) rotateX(-12deg);opacity:0;border-radius:50%}}
+/* la bulle « rattrape » la story avec un petit rebond */
+.sb.catch .ring{animation:catchB .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes catchB{0%{transform:scale(.85)}50%{transform:scale(1.14)}100%{transform:scale(1)}}
 .sv-media{position:absolute;inset:0;display:grid;place-items:center;background:#000}
 .sv-media video,.sv-media img{width:100%;height:100%;object-fit:cover;display:block}
 .sv-media .swap{animation:svSwap .35s ease both}
@@ -859,9 +870,11 @@ window.senbyozAudio = {
     if (!isOpen) return; isOpen = false;
     cancelAnimationFrame(raf2); video.pause();
     sv.classList.add('closing');
-    setTimeout(() => { sv.hidden = true; sv.classList.remove('closing'); video.removeAttribute('src'); video.load(); media.innerHTML = ''; }, 320);
+    setTimeout(() => { sv.hidden = true; sv.classList.remove('closing'); video.removeAttribute('src'); video.load(); media.innerHTML = '';
+      drawBubbles();
+      const b = box.querySelector(`.sb[data-g="${gi}"]`); if (b) { b.classList.add('catch'); setTimeout(() => b.classList.remove('catch'), 650); }
+    }, 480);
     document.documentElement.style.overflow = '';
-    drawBubbles();
     if (resumeAfter && window.senbyozAudio) window.senbyozAudio.release();
     resumeAfter = false;
     try { lastFocus && lastFocus.focus({ preventScroll: true }); } catch (_) {}
