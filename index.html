@@ -794,7 +794,23 @@ function setPlayingUI(on) {
   $('icon').innerHTML = on ? PAUSE : PLAY;
 }
 /* remise à zéro complète (fin de l'extrait, ou changement de vinyle) */
+/* statistiques : une écoute n'est comptée qu'après 3 s de lecture réelle de l'extrait
+   (un vinyle traversé en swipant ne compte pas). Replay = ce même appareil avait déjà écouté ce morceau. */
+const COUNT_AFTER = 3;
+let countT = 0;
+function armCount(c) {
+  clearTimeout(countT);
+  if (!c || c.counted) return;
+  countT = setTimeout(() => {
+    if (cur !== c || !playing || c.counted) return;
+    c.counted = true;
+    const titre = CONFIG.morceaux[c.i].titre; let deja = 0;
+    try { const k = JSON.parse(localStorage.getItem('senbyozPlays') || '{}'); deja = k[titre] || 0; k[titre] = deja + 1; localStorage.setItem('senbyozPlays', JSON.stringify(k)); } catch (_) {}
+    stat('Écoute · ' + titre); if (deja > 0) stat('Replay · ' + titre);
+  }, Math.max(0, (COUNT_AFTER - (c.pos || 0)) * 1000));
+}
 function finish(natural) {
+  clearTimeout(countT);
   session++;
   cancelAnimationFrame(raf);
   if (stopFn && !natural) stopFn();
@@ -803,6 +819,7 @@ function finish(natural) {
 }
 function pause() {
   if (!playing) return;
+  clearTimeout(countT);
   session++;
   cancelAnimationFrame(raf);
   cur.pos = elapsed();
@@ -825,13 +842,9 @@ async function play(fresh) {
   const i = active, my = ++session;
   if (fresh || !cur || cur.i !== i) {
     cur = { i, src: pick(i), pos: 0 };
-    /* statistiques : une écoute comptée par extrait lancé (affichée dans le tableau de bord) */
-    /* replay = ce même appareil avait déjà écouté ce morceau (compteur gardé sur l'appareil) */
-    const titre = CONFIG.morceaux[i].titre; let deja = 0;
-    try { const c = JSON.parse(localStorage.getItem('senbyozPlays') || '{}'); deja = c[titre] || 0; c[titre] = deja + 1; localStorage.setItem('senbyozPlays', JSON.stringify(c)); } catch (_) {}
-    stat('Écoute · ' + titre); if (deja > 0) stat('Replay · ' + titre);
   }
   playing = true; paused = false;
+  armCount(cur);
   setPlayingUI(true);
   try {
     const stop = await playFile(cur);
