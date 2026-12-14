@@ -84,7 +84,7 @@ h1{margin:0;will-change:transform}
 </header>
 
 <style>
-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(10px,3vw,32px) 0 4px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(6px,2vw,24px) 0 2px}
 .car{--d:min(60cqw,40svh,300px);position:relative;width:100%;height:calc(var(--d) * 1.12);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;overflow-x:clip;overflow-y:visible;perspective:900px}
 .plane{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .car.drag{cursor:grabbing}
@@ -130,8 +130,8 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 </main>
 
 <style>
-footer{padding:8px max(5cqw,16px) calc(7svh + env(safe-area-inset-bottom));text-align:center}
-.trk{animation:rise .9s cubic-bezier(.2,.8,.2,1) 1.9s both;will-change:transform;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:clamp(10px,3svh,28px);padding:0 16px}
+footer{padding:6px max(5cqw,16px) calc(5svh + env(safe-area-inset-bottom));text-align:center}
+.trk{animation:rise .9s cubic-bezier(.2,.8,.2,1) 1.9s both;will-change:transform;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:clamp(8px,2svh,22px);padding:0 16px}
 h2{font-size:clamp(24px,7cqw,32px);min-height:1.05em;text-align:center;margin:0}
 /* bouton « j'aime » : cœur contour, se remplit en blanc lumineux avec un petit rebond */
 .like{all:unset;cursor:pointer;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;-webkit-tap-highlight-color:transparent}
@@ -237,7 +237,13 @@ footer{perspective:600px}
 .sb:focus-visible .ring{outline:2px solid #fff;outline-offset:3px}
 @media (hover:hover){.sb:hover .ring{transform:scale(1.08)}}
 @keyframes ringSpin{to{transform:rotate(360deg)}}
-header.has-st .logo{width:min(74cqw,42svh,380px)}
+/* avec des stories : bulle plus compacte et logo réduit, pour que tout tienne sans défiler */
+header.has-st{padding-top:max(10px,1.6svh)}
+header.has-st .stories{padding-bottom:6px}
+header.has-st .sb{gap:3px}
+header.has-st .sb .ring{width:54px;height:54px}
+header.has-st .sb span{font-size:10.5px}
+header.has-st .logo{width:min(58cqw,26svh,320px)}
 
 .sv{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(0,0,0,.92);touch-action:none;-webkit-user-select:none;user-select:none;perspective:1200px}
 .sv[hidden]{display:none}
