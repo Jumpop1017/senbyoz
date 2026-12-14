@@ -184,6 +184,18 @@ footer{perspective:600px}
 @keyframes wave{from{transform:scale(1);opacity:.9}to{transform:scale(1.32);opacity:0}}
 .hint .hd{display:none}
 .arr,.spot{display:none}
+/* ---------- bulle de story à gauche, entre le logo et le vinyle (téléphone) : le logo garde sa grande taille ---------- */
+@media (max-width:899px){
+  main{position:relative}
+  main > .stories{position:absolute;z-index:30;top:0;left:max(8px,env(safe-area-inset-left));padding:0;gap:8px;justify-content:flex-start;overflow:visible;animation-delay:2.4s}
+  main > .stories .sb{width:62px;gap:3px}
+  main > .stories .sb .ring{width:50px;height:50px}
+  main > .stories .sb span{font-size:10px;max-width:62px}
+  body header.has-st{padding-top:clamp(14px,4cqw,28px)}
+  header.has-st h1 .logo{width:min(78cqw,40svh,400px)}
+}
+@media (max-width:899px) and (max-height:620px){ header.has-st h1 .logo{width:min(68cqw,30svh,330px)} body header.has-st{padding-top:10px} main > .stories .sb .ring{width:44px;height:44px} }
+@media (max-width:899px) and (max-height:500px){ header.has-st h1 .logo{width:min(62cqw,27svh,270px)} main > .stories .sb .ring{width:40px;height:40px} }
 /* ---------- petits écrans (iPhone SE, petits Android) : tout resserré pour tenir sans défiler ---------- */
 @media (max-height:620px) and (max-width:899px){
   header{padding-top:8px}
@@ -855,7 +867,10 @@ window.senbyozAudio = {
   const ago = d => { const m = Math.max(1, Math.round((Date.now() - d) / 60000)); return m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
   let groups = [];
   const box = document.createElement('div'); box.className = 'stories'; box.id = 'stories'; box.setAttribute('role', 'list'); box.hidden = true;
-  const head = document.querySelector('header'); head.insertBefore(box, head.firstChild);
+  const head = document.querySelector('header'), mainEl = document.querySelector('main'), mobile = matchMedia('(max-width: 899px)');
+  /* téléphone : à gauche, entre le logo et le vinyle ; ordinateur : au-dessus du logo */
+  const place = () => { const p = mobile.matches && mainEl ? mainEl : head; if (box.parentNode !== p) p.insertBefore(box, p.firstChild); };
+  place(); mobile.addEventListener ? mobile.addEventListener('change', place) : mobile.addListener(place);
 
   function drawBubbles() {
     const seen = seenGet();
