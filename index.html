@@ -190,15 +190,16 @@ footer{perspective:600px}
 /* ---------- bulle de story à gauche, entre le logo et le vinyle (téléphone) : le logo garde sa grande taille ---------- */
 @media (max-width:899px){
   main{position:relative}
-  main > .stories{position:absolute;z-index:30;top:0;left:max(8px,env(safe-area-inset-left));padding:0;gap:8px;justify-content:flex-start;overflow:visible;animation-delay:.2s}
-  main > .stories .sb{width:62px;gap:3px}
-  main > .stories .sb .ring{width:50px;height:50px}
-  main > .stories .sb span{font-size:10px;max-width:62px}
+  header{z-index:31}
+  header > .stories.corner{position:absolute;z-index:30;top:100%;left:max(8px,env(safe-area-inset-left));padding:0;gap:8px;justify-content:flex-start;overflow:visible;animation-delay:.2s}
+  header > .stories.corner .sb{width:62px;gap:3px}
+  header > .stories.corner .sb .ring{width:50px;height:50px}
+  header > .stories.corner .sb span{font-size:10px;max-width:62px}
   body header.has-st{padding-top:clamp(14px,4cqw,28px)}
   header.has-st h1 .logo{width:min(78cqw,40svh,400px)}
 }
-@media (max-width:899px) and (max-height:620px){ header.has-st h1 .logo{width:min(68cqw,30svh,330px)} body header.has-st{padding-top:10px} main > .stories .sb .ring{width:44px;height:44px} }
-@media (max-width:899px) and (max-height:500px){ header.has-st h1 .logo{width:min(62cqw,27svh,270px)} main > .stories .sb .ring{width:40px;height:40px} }
+@media (max-width:899px) and (max-height:620px){ header.has-st h1 .logo{width:min(68cqw,30svh,330px)} body header.has-st{padding-top:10px} header > .stories.corner .sb .ring{width:44px;height:44px} }
+@media (max-width:899px) and (max-height:500px){ header.has-st h1 .logo{width:min(62cqw,27svh,270px)} header > .stories.corner .sb .ring{width:40px;height:40px} }
 /* ---------- petits écrans (iPhone SE, petits Android) : tout resserré pour tenir sans défiler ---------- */
 @media (max-height:620px) and (max-width:899px){
   header{padding-top:8px}
@@ -271,9 +272,16 @@ footer{perspective:600px}
 .stories{display:flex;justify-content:center;gap:16px;padding:0 4px 12px;overflow-x:auto;scrollbar-width:none;animation:rise .8s cubic-bezier(.2,.8,.2,1) .15s both}
 .stories::-webkit-scrollbar{display:none}
 .sb{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;width:88px;-webkit-tap-highlight-color:transparent}
-.sb .ring{position:relative;width:62px;height:62px;border-radius:50%;padding:2.5px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
-.sb .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#fff,#7d7f8a,#fff,#c9ccd4,#fff);animation:ringSpin 4s linear infinite;filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
+.sb .ring{position:relative;overflow:visible;width:62px;height:62px;border-radius:50%;padding:2.5px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.sb .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#fff,#6f717c 18%,#fff 34%,#fff 50%,#8d909c 68%,#fff 84%,#fff);animation:ringSpin 2.6s linear infinite,ringGlow 1.8s ease-in-out infinite}
+/* nouvelle story : anneau épais, halo qui pulse, onde qui s'échappe et bulle qui respire, pour attirer l'œil */
+.sb:not(.seen) .ring{padding:3.5px;animation:ringBreath 1.8s ease-in-out infinite}
+.sb:not(.seen) .ring::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(255,255,255,.85);pointer-events:none;animation:ringWave 1.8s cubic-bezier(.2,.6,.3,1) infinite}
+@keyframes ringGlow{0%,100%{filter:drop-shadow(0 0 5px rgba(255,255,255,.55)) drop-shadow(0 0 0 rgba(255,255,255,0))}50%{filter:drop-shadow(0 0 10px rgba(255,255,255,1)) drop-shadow(0 0 22px rgba(255,255,255,.55))}}
+@keyframes ringWave{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@keyframes ringBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .sb.seen .ring::before{background:#3b3b3f;animation:none;filter:none}
+@media (prefers-reduced-motion:reduce){.sb .ring,.sb .ring::before,.sb .ring::after{animation:none!important}}
 .sb .ring img,.sb .ring video{position:relative;display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2.5px solid #050505;background:#111;pointer-events:none}
 .sb span{max-width:88px;font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
 .sb.seen span{color:color-mix(in srgb,var(--ink) 65%,transparent)}
@@ -885,7 +893,8 @@ window.senbyozAudio = {
   const box = document.createElement('div'); box.className = 'stories'; box.id = 'stories'; box.setAttribute('role', 'list'); box.hidden = true;
   const head = document.querySelector('header'), mainEl = document.querySelector('main'), mobile = matchMedia('(max-width: 899px)');
   /* téléphone : à gauche, entre le logo et le vinyle ; ordinateur : au-dessus du logo */
-  const place = () => { const p = mobile.matches && mainEl ? mainEl : head; if (box.parentNode !== p) p.insertBefore(box, p.firstChild); };
+  /* téléphone : posée sous l'en-tête (hors de la zone des vinyles, pour que son halo ne soit jamais coupé) */
+  const place = () => { box.classList.toggle('corner', mobile.matches); if (box.parentNode !== head) head.insertBefore(box, head.firstChild); };
   place(); mobile.addEventListener ? mobile.addEventListener('change', place) : mobile.addListener(place);
 
   function drawBubbles() {
