@@ -917,6 +917,7 @@ window.senbyozAudio = {
   const msg = sv.querySelector('#svMsg'), send = sv.querySelector('#svSend');
   const media = sv.querySelector('#svMedia'), bars = sv.querySelector('#svBars'), load = sv.querySelector('#svLoad');
   const video = document.createElement('video'); video.playsInline = true; video.setAttribute('playsinline', ''); video.preload = 'auto';
+  const viewed = new Set();
   let gi = 0, ii = 0, isOpen = false, hold = false, imgT0 = 0, imgAcc = 0, raf2 = 0, resumeAfter = false, muted = false, lastFocus = null;
 
   function open(g, from) {
@@ -931,7 +932,7 @@ window.senbyozAudio = {
     card.style.setProperty('--ox', (r.left + r.width / 2 - cr.left) + 'px'); card.style.setProperty('--oy', (r.top + r.height / 2 - cr.top) + 'px');
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
     isOpen = true;
-    stat('Story · ' + groups[g].nom);
+    stat('Story · ' + groups[g].nom); viewed.clear();
     show(g, firstUnseen(g));
     sv.querySelector('#svClose').focus({ preventScroll: true });
   }
@@ -963,6 +964,9 @@ window.senbyozAudio = {
     media.innerHTML = ''; cancelAnimationFrame(raf2);
     const bg = document.createElement('div'); bg.className = 'sv-bg'; bg.style.backgroundImage = `url("${it.poster || (it.type === 'photo' ? it.src : '')}")`; media.appendChild(bg);
     seenAdd(it.src);
+    /* stats par story : une vue par story affichée (une fois par ouverture de la bulle) */
+    const sid = it.id || it.src.split('/').pop().replace(/\.[^.]+$/, '');
+    if (!viewed.has(sid)) { viewed.add(sid); stat('Vue story · ' + sid); }
     if (it.type === 'photo') {
       video.pause();
       const im = new Image(); im.alt = ''; im.className = 'swap'; im.src = it.src; media.appendChild(im);
@@ -1023,7 +1027,7 @@ window.senbyozAudio = {
     const key = groups[gi].id || groups[gi].nom;
     if (!text || Date.now() - lastSend < 5000 || repliedGet().includes(key)) return;
     lastSend = Date.now();
-    const grp = groups[gi], data = { bulle: grp.nom, story: ii + 1, message: text };
+    const grp = groups[gi], it0 = grp.items[ii], data = { bulle: grp.nom, story: it0.id || it0.src.split('/').pop().replace(/\.[^.]+$/, ''), message: text };
     window.senbyozPV.then(() => { const t0 = Date.now(); (function go() { if (window.umami && umami.track) { try { umami.track('Réponse story', data); } catch (_) {} } else if (Date.now() - t0 < 20000) setTimeout(go, 300); })(); });
     try { const r = repliedGet(); r.push(key); localStorage.setItem('senbyozReponses', JSON.stringify(r.slice(-100))); } catch (_) {}
     msg.value = ''; send.disabled = true; msg.blur(); showReplied();

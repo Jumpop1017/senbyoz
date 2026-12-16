@@ -196,7 +196,7 @@ svg{display:block}
 .srow .av{grid-row:span 2;width:50px;height:50px;border-radius:50%;padding:2px;background:conic-gradient(#fff,#777,#fff);position:relative}
 .srow.off .av{background:#3a3a3a}
 .srow .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--panel);display:block}
-.srow .sn{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .sn{font-weight:500;line-height:1.3}
 .srow .ss{color:var(--dim);font-size:12px;display:flex;align-items:center;gap:6px}
 .srow .ss i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 .srow.off .ss i{background:#555;box-shadow:none}
@@ -580,31 +580,39 @@ function drawGeo(fresh) {
    réponses = événements « Réponse story » avec le message, relus toutes les 5 s. */
 const LIFE = 48 * 3600e3;
 let bulles = [];
-fetch('/stories/stories.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { bulles = (j && j.bulles) || []; drawStories(); }).catch(() => {});
+fetch('/stories/stories.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { bulles = (j && j.bulles) || []; drawStories(); drawReplies(); }).catch(() => {});
 const ilya = d => { const m = Math.max(0, Math.round((Date.now() - d) / 60000)); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+/* une réponse ancienne portait le numéro de la story (1, 2…) : on retrouve son id */
+function replyStory(r) {
+  if (typeof r.story === 'number' || /^\d+$/.test(String(r.story || ''))) {
+    const b = bulles.find(x => x.nom === r.bulle || (x.anciens || []).includes(r.bulle)) || bulles[0];
+    const it = b && b.items[+r.story - 1]; return it ? it.id : '';
+  }
+  return r.story || '';
+}
 function drawStories() {
   if (!cur) return;
-  /* une bulle renommée garde ses vues et réponses (anciens noms listés dans « anciens ») */
   const alias = {}; for (const b of bulles) for (const a of (b.anciens || [])) alias[a] = b.nom;
   const nm = n => alias[n] || n;
-  const svs = {}; for (const [k, v] of Object.entries(cur.sv || {})) svs[nm(k)] = (svs[nm(k)] || 0) + v;
-  const names = new Set([...bulles.map(b => b.nom), ...Object.keys(svs)]);
-  if (!names.size) { $('stRows').innerHTML = '<div class="empty">Aucune story publiée.</div>'; return; }
+  const opens = {}; for (const [k, v] of Object.entries(cur.sv || {})) opens[nm(k)] = (opens[nm(k)] || 0) + v;
+  if (!bulles.length) { $('stRows').innerHTML = '<div class="empty">Aucune story publiée.</div>'; return; }
   const now = Date.now();
-  $('stRows').innerHTML = [...names].map(n => {
-    const b = bulles.find(x => x.nom === n), items = (b && b.items) || [];
-    const last = Math.max(0, ...items.map(it => Date.parse(it.date) || 0)), end = last + LIFE, on = last && now < end;
-    const left = on ? Math.max(1, Math.round((end - now) / 3600e3)) : 0;
-    const v = svs[n] || 0, r = replies.list.filter(x => nm(x.bulle) === n).length;
-    const poster = items[0] && (items[0].poster || items[0].src);
-    return `<div class="srow${on ? '' : ' off'}" data-t3d="2.5,1.02,0" style="position:relative">
-      <span class="av">${poster ? `<img src="${esc(poster)}" alt="">` : ''}</span>
-      <div class="sn">${esc(n)}</div>
-      <div class="sk"><b>${fmt(v)}</b><small>vue${v > 1 ? 's' : ''}</small></div>
-      <div class="sk"><b>${fmt(r)}</b><small>réponse${r > 1 ? 's' : ''}</small></div>
-      <div class="ss"><i></i>${on ? `en ligne · encore ${left} h` : 'expirée'}${items.length ? ` · ${items.length} ${items.length > 1 ? 'stories' : 'story'}` : ''}</div>
-    </div>`;
-  }).join('');
+  $('stRows').innerHTML = bulles.map(b => {
+    const o = opens[b.nom] || 0;
+    const head = `<div class="rh" style="border-top:0;padding-bottom:2px"><h3>${esc(b.nom)}</h3><small>bulle ouverte ${fmt(o)} fois</small></div>`;
+    const rows = [...b.items].sort((x, y) => (Date.parse(y.date) || 0) - (Date.parse(x.date) || 0)).map(it => {
+      const t = Date.parse(it.date) || 0, end = t + LIFE, on = t && now < end, left = on ? Math.max(1, Math.round((end - now) / 3600e3)) : 0;
+      const v = (cur.vi || {})[it.id] || 0, r = replies.list.filter(x => replyStory(x) === it.id).length;
+      return `<div class="srow${on ? '' : ' off'}" data-t3d="2.5,1.02,0" style="position:relative">
+        <span class="av">${it.poster ? `<img src="${esc(it.poster)}" alt="">` : ''}</span>
+        <div class="sn">${esc(it.titre || it.id)}</div>
+        <div class="sk"><b>${fmt(v)}</b><small>vue${v > 1 ? 's' : ''}</small></div>
+        <div class="sk"><b>${fmt(r)}</b><small>réponse${r > 1 ? 's' : ''}</small></div>
+        <div class="ss"><i></i>${on ? `en ligne · encore ${left} h` : 'expirée'} · ${it.type === 'photo' ? 'photo' : 'vidéo'}</div>
+      </div>`;
+    }).join('');
+    return head + rows;
+  }).join('') + '<div class="empty" style="padding:10px 18px 4px;text-align:left;font-size:11.5px">Vues par story suivies depuis le 16/12, 5 h. Avant, seules les ouvertures de la bulle étaient comptées.</div>';
 }
 const replies = { list: [], data: new Map(), at: 0, busy: false, first: true };
 async function loadReplies() {
@@ -625,26 +633,32 @@ async function loadReplies() {
     replies.list = evs.map(e => replies.data.get(e.id)).filter(Boolean).sort((a, b) => b.t - a.t);
     replies.first = false;
     drawReplies(fresh);
-    for (const id of fresh.slice(0, 3)) { const r = replies.data.get(id); toast('msg', r.message, 1, r.bulle); }
+    for (const id of fresh.slice(0, 3)) { const r = replies.data.get(id); toast('msg', r.message, 1, storyTitle(r)); }
     drawStories();
   } catch (_) {} finally { replies.busy = false; }
+}
+function storyTitle(r) {
+  const id = replyStory(r);
+  for (const b of bulles) { const it = b.items.find(x => x.id === id); if (it) return it.titre || id; }
+  return r.bulle || 'Story';
 }
 function drawReplies(fresh = []) {
   $('repN').textContent = replies.list.length ? `${replies.list.length} sur la période` : '';
   if (!replies.list.length) { $('msgs').innerHTML = '<div class="empty">Aucune réponse pour l\'instant.</div>'; return; }
-  $('msgs').innerHTML = replies.list.map(r => `<div class="msg${fresh.includes(r.id) ? ' new' : ''}"><p>${esc(r.message)}</p><small>${esc(r.bulle)}${r.story ? ` · story ${esc(r.story)}` : ''} · ${ilya(r.t)}${r.city ? ' · ' + esc(r.city) : ''}</small></div>`).join('');
+  $('msgs').innerHTML = replies.list.map(r => `<div class="msg${fresh.includes(r.id) ? ' new' : ''}"><p>${esc(r.message)}</p><small>${esc(storyTitle(r))} · ${ilya(r.t)}${r.city ? ' · ' + esc(r.city) : ''}</small></div>`).join('');
 }
 
 /* lecture des événements du site : écoutes, replays, j'aime (un cœur retiré est décompté) */
 function tally(ev) {
   const z = () => Object.fromEntries(TITRES.map(t => [t, 0]));
-  const o = { plays: 0, replays: 0, pl: z(), rp: z(), lk: z(), sv: {} };
+  const o = { plays: 0, replays: 0, pl: z(), rp: z(), lk: z(), sv: {}, vi: {} };
   for (const e of ev || []) {
     let m;
     if ((m = /^Écoute · (.+)$/.exec(e.x))) { o.plays += e.y; o.pl[m[1]] = (o.pl[m[1]] || 0) + e.y; }
     else if ((m = /^Replay · (.+)$/.exec(e.x))) { o.replays += e.y; o.rp[m[1]] = (o.rp[m[1]] || 0) + e.y; }
     else if ((m = /^(Un)?[Ll]ike · (.+)$/.exec(e.x))) o.lk[m[2]] = (o.lk[m[2]] || 0) + (m[1] ? -e.y : e.y);
     else if ((m = /^Story · (.+)$/.exec(e.x))) o.sv[m[1]] = (o.sv[m[1]] || 0) + e.y;
+    else if ((m = /^Vue story · (.+)$/.exec(e.x))) o.vi[m[1]] = (o.vi[m[1]] || 0) + e.y;
   }
   return o;
 }

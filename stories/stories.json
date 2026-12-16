@@ -1,5 +1,5 @@
 {
-  "_aide": "Chaque bulle = un groupe de stories. Une story disparaît 48 h après sa date. type : video ou photo. « anciens » = anciens noms de la bulle (pour garder ses vues et réponses dans le tableau de bord). « apercu » = petite vidéo muette en boucle affichée dans la bulle (facultatif).",
+  "_aide": "Chaque bulle = un groupe de stories. Chaque story (item) a un id unique (sert aux stats) et un titre (affiché dans le tableau de bord). Une story disparaît du site 48 h après sa date mais reste listée ici pour l'historique. type : video ou photo. « anciens » = anciens noms de la bulle. « apercu » = petite vidéo muette en boucle dans la bulle (facultatif).",
   "bulles": [
     {
       "id": "seminaire",
@@ -9,31 +9,41 @@
           "type": "video",
           "src": "/stories/seminaire-1.mp4",
           "poster": "/stories/seminaire-1.jpg",
-          "date": "2026-12-14T07:55:00+01:00"
+          "date": "2026-12-14T07:55:00+01:00",
+          "id": "seminaire-1",
+          "titre": "Séminaire (1/4)"
         },
         {
           "type": "video",
           "src": "/stories/seminaire-2.mp4",
           "poster": "/stories/seminaire-2.jpg",
-          "date": "2026-12-14T07:55:00+01:00"
+          "date": "2026-12-14T07:55:00+01:00",
+          "id": "seminaire-2",
+          "titre": "Séminaire (2/4)"
         },
         {
           "type": "video",
           "src": "/stories/seminaire-3.mp4",
           "poster": "/stories/seminaire-3.jpg",
-          "date": "2026-12-14T07:55:00+01:00"
+          "date": "2026-12-14T07:55:00+01:00",
+          "id": "seminaire-3",
+          "titre": "Séminaire (3/4)"
         },
         {
           "type": "video",
           "src": "/stories/seminaire-4.mp4",
           "poster": "/stories/seminaire-4.jpg",
-          "date": "2026-12-14T07:55:00+01:00"
+          "date": "2026-12-14T07:55:00+01:00",
+          "id": "seminaire-4",
+          "titre": "Séminaire (4/4)"
         },
         {
           "type": "video",
           "src": "/stories/gecko.mp4",
           "poster": "/stories/gecko.jpg",
-          "date": "2026-12-16T04:45:00+01:00"
+          "date": "2026-12-16T04:45:00+01:00",
+          "id": "gecko",
+          "titre": "Gecko"
         }
       ],
       "anciens": [
