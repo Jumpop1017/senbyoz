@@ -28,12 +28,18 @@
           "src": "/stories/seminaire-4.mp4",
           "poster": "/stories/seminaire-4.jpg",
           "date": "2026-12-14T07:55:00+01:00"
+        },
+        {
+          "type": "video",
+          "src": "/stories/gecko.mp4",
+          "poster": "/stories/gecko.jpg",
+          "date": "2026-12-16T04:45:00+01:00"
         }
       ],
       "anciens": [
         "Séminaire 🎶👨🏾‍🔬"
       ],
-      "apercu": "/stories/a-la-une-apercu.mp4"
+      "apercu": "/stories/gecko-apercu.mp4"
     }
   ]
 }
