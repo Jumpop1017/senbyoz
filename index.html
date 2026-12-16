@@ -198,6 +198,8 @@ footer{perspective:600px}
   body header.has-st{padding-top:clamp(14px,4cqw,28px)}
   header.has-st h1 .logo{width:min(78cqw,40svh,400px)}
 }
+/* plusieurs bulles côte à côte : un peu plus compactes pour rester dans le coin */
+@media (max-width:899px){ header > .stories.corner.multi{gap:4px} header > .stories.corner.multi .sb{width:54px} header > .stories.corner.multi .sb .ring{width:44px;height:44px} header > .stories.corner.multi .sb span{font-size:9px;max-width:54px} }
 @media (max-width:899px) and (max-height:620px){ header.has-st h1 .logo{width:min(68cqw,30svh,330px)} body header.has-st{padding-top:10px} header > .stories.corner .sb .ring{width:44px;height:44px} }
 @media (max-width:899px) and (max-height:500px){ header.has-st h1 .logo{width:min(62cqw,27svh,270px)} header > .stories.corner .sb .ring{width:40px;height:40px} }
 /* ---------- petits écrans (iPhone SE, petits Android) : tout resserré pour tenir sans défiler ---------- */
@@ -903,7 +905,7 @@ window.senbyozAudio = {
       const all = g.items.every(it => seen.includes(it.src));
       return `<button class="sb${all ? ' seen' : ''}" role="listitem" data-g="${i}" aria-label="Story ${esc(g.nom)}"><span class="ring">${g.apercu ? `<video src="${esc(g.apercu)}" poster="${esc(g.items[0].poster || '')}" muted autoplay loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>` : `<img src="${esc(g.items[0].poster || g.items[0].src)}" alt="" loading="lazy">`}</span><span>${esc(g.nom)}</span></button>`;
     }).join('');
-    box.hidden = !groups.length; head.classList.toggle('has-st', groups.length > 0);
+    box.hidden = !groups.length; head.classList.toggle('has-st', groups.length > 0); box.classList.toggle('multi', groups.length > 1);
     /* aperçu vidéo muet dans la bulle (iOS exige muted en propriété) */
     box.querySelectorAll('video').forEach(v => { v.muted = true; v.play().catch(() => {}); });
   }

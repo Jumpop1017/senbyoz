@@ -2,8 +2,27 @@
   "_aide": "Chaque bulle = un groupe de stories. Chaque story (item) a un id unique (sert aux stats) et un titre (affiché dans le tableau de bord). Une story disparaît du site 48 h après sa date mais reste listée ici pour l'historique. type : video ou photo. « anciens » = anciens noms de la bulle. « apercu » = petite vidéo muette en boucle dans la bulle (facultatif).",
   "bulles": [
     {
-      "id": "seminaire",
+      "id": "gecko",
       "nom": "Abon !?",
+      "apercu": "/stories/gecko-apercu.mp4",
+      "items": [
+        {
+          "type": "video",
+          "src": "/stories/gecko.mp4",
+          "poster": "/stories/gecko.jpg",
+          "date": "2026-12-16T04:45:00+01:00",
+          "id": "gecko",
+          "titre": "Gecko"
+        }
+      ]
+    },
+    {
+      "id": "seminaire",
+      "nom": "À la une",
+      "anciens": [
+        "Séminaire 🎶👨🏾‍🔬"
+      ],
+      "apercu": "/stories/a-la-une-apercu.mp4",
       "items": [
         {
           "type": "video",
@@ -36,21 +55,8 @@
           "date": "2026-12-14T07:55:00+01:00",
           "id": "seminaire-4",
           "titre": "Séminaire (4/4)"
-        },
-        {
-          "type": "video",
-          "src": "/stories/gecko.mp4",
-          "poster": "/stories/gecko.jpg",
-          "date": "2026-12-16T04:45:00+01:00",
-          "id": "gecko",
-          "titre": "Gecko"
         }
-      ],
-      "anciens": [
-        "Séminaire 🎶👨🏾‍🔬",
-        "À la une"
-      ],
-      "apercu": "/stories/gecko-apercu.mp4"
+      ]
     }
   ]
 }
