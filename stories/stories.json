@@ -3,7 +3,7 @@
   "bulles": [
     {
       "id": "seminaire",
-      "nom": "À la une",
+      "nom": "Abon !?",
       "items": [
         {
           "type": "video",
@@ -37,7 +37,8 @@
         }
       ],
       "anciens": [
-        "Séminaire 🎶👨🏾‍🔬"
+        "Séminaire 🎶👨🏾‍🔬",
+        "À la une"
       ],
       "apercu": "/stories/gecko-apercu.mp4"
     }
