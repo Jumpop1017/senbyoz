@@ -424,10 +424,10 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 
 /* ---------- la récompense ----------
-   TRACKS : à remplacer par la vraie tracklist du projet. En attendant, les titres sont des exemples
-   et chaque titre joue un des extraits de démonstration (dossier demo/). */
-const TRACKS = ['Kapès', 'Set Sèpan', 'Jorja', 'Gecko', 'Titre 5', 'Titre 6', 'Titre 7', 'Titre 8', 'Titre 9', 'Titre 10', 'Titre 11', 'Titre 12', 'Titre 13'];
-const SRC = i => `demo/${'abc'[i % 3]}.mp3`;
+   TRACKS : la tracklist du projet (titres seuls). Les sons sont encore des extraits de démonstration (dossier demo/). */
+const TRACKS = ["2''13", "Tout est une question d'image", 'Senbyoz (Quincy Promes)', 'Madame', 'Pé ni yonn', 'Kapès', 'Set sèpan', 'Gecko', 'Kémaëlle', 'Jorja', 'Belle x3', 'Faz', '3F'];
+/* sons de démonstration : Kapès, Set sèpan et Jorja jouent leur extrait du site, les autres un extrait au hasard */
+const SRC = i => `demo/${({ 5: 'a', 6: 'b', 9: 'c' })[i] || 'abc'[i % 3]}.mp3`;
 const DRIVE = 10 * 60e3, MAXP = 2, LISTEN = 60;   /* chaque morceau gagné s'écoute 1 minute */
 let gT = 0, hov = -1, pick = -1;
 const gp = new Audio(); gp.preload = 'none';
