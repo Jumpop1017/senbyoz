@@ -512,7 +512,8 @@ gp.addEventListener('timeupdate', () => {
   if (gp.currentTime >= LISTEN) { gp.pause(); gp.currentTime = 0; $('pp').innerHTML = ICO.play; $('ptB').style.width = '100%'; }
 });
 gp.addEventListener('ended', () => { $('pp').innerHTML = ICO.play; });
-if (window.__gift || (TEST && /[?&]gift=1/.test(location.search))) gift();
+if (TEST && /[?&]gift=1/.test(location.search)) { try { sessionStorage.setItem('senbyozTestWin', '1'); } catch (_) {} gift(); }   /* test direct de la récompense = comme une victoire */
+else if (window.__gift) gift();
 
 
 /* ---------- vinyle : tourne pendant l'extrait, puis revient se poser logo à l'endroit ---------- */
