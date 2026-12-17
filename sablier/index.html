@@ -31,6 +31,12 @@ body{margin:0;min-height:100svh;display:grid;place-items:center;overflow:hidden;
 @keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,255,255,.4))}50%{filter:drop-shadow(0 0 9px rgba(255,255,255,.95))}}
 .sand{fill:url(#sandG)}
 .shine{fill:none;stroke:rgba(255,255,255,.28);stroke-width:2.2;stroke-linecap:round}
+.note{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translate(-50%,30px);opacity:0;z-index:5;width:min(90vw,380px);padding:16px 20px;border-radius:22px;text-align:center;
+  background:rgba(10,10,10,.72);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.5);
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Inter,system-ui,sans-serif;animation:noteIn .8s .9s cubic-bezier(.2,1.4,.4,1) forwards}
+.note b{display:block;font-size:17px;margin-bottom:4px}
+.note span{color:#c9ccd3;font-size:14.5px;line-height:1.4}
+@keyframes noteIn{to{transform:translate(-50%,0);opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -129,6 +135,21 @@ function frame(now) {
 }
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) draw(0.4); else requestAnimationFrame(frame);
 }
+</script>
+<script>
+/* Arrivée par le lien « drive » de la conversation : le sablier dit quand revenir pour le blind test (/jeu/). */
+(() => {
+  const q = location.search; if (!/[?&]drive=1/.test(q)) return;
+  if (/[?&]test=1/.test(q)) { location.replace('/jeu/?test=1'); return; }
+  const OPEN = Date.parse('2026-12-24T00:00:00-04:00'), CLOSE = Date.parse('2026-12-26T00:00:00-04:00'), now = Date.now();
+  let mem = {}; try { mem = JSON.parse(localStorage.getItem('senbyozJeu') || '{}'); } catch (_) {}
+  const note = (t, p) => document.body.insertAdjacentHTML('beforeend', `<div class="note" role="status"><b>${t}</b><span>${p}</span></div>`);
+  const quand = new Date(OPEN).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  if (now < OPEN) return note('Pas si vite…', `Le sablier s'ouvre ${quand}. Reviens à ce moment-là.`);
+  if (now >= CLOSE) return note('Trop tard', 'Le jeu est terminé. Rendez-vous le 13 janvier.');
+  if (!mem.won && mem.lostAt && now - mem.lostAt < 3600e3) return note('Raté…', `Reviens dans ${Math.ceil((3600e3 - (now - mem.lostAt)) / 60000)} min pour retenter ta chance.`);
+  location.replace('/jeu/');
+})();
 </script>
 <script defer src="/chat/chat.js"></script>
 </body>

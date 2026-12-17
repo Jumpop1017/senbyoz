@@ -247,8 +247,8 @@
     if (prevLast) prevLast.classList.remove('last');
     return add('<div class="row last g-' + img.replace(/\W/g, '') + '"><img class="av" src="' + BASE + img + '" alt=""><div class="bb">' + html + '</div></div>');
   }
-  var LIEN = '<a class="lk" href="/sablier/" data-drive>drive.senbyoz.fr/mixtape-13</a>' +
-    '<a class="card" href="/sablier/" data-drive><i>' + ICON.folder + '</i><span><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé · 13 fichiers</small></span></a>';
+  var LIEN = '<a class="lk" href="/sablier/?drive=1" data-drive>drive.senbyoz.fr/mixtape-13</a>' +
+    '<a class="card" href="/sablier/?drive=1" data-drive><i>' + ICON.folder + '</i><span><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé · 13 fichiers</small></span></a>';
   async function script() {
     busy = true;
     add('<div class="tm">' + quand(mem.ts) + '</div>');
