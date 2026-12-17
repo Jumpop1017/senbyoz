@@ -48,8 +48,7 @@ h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 
 /* ---------- vinyle ---------- */
 .disc{position:relative;width:min(70vw,38svh,330px);aspect-ratio:1;margin:clamp(14px,3svh,30px) 0;flex:none}
-.disc img{width:100%;height:100%;display:block;border-radius:50%;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));animation:spin 2.2s linear infinite;animation-play-state:paused}
-.spin .disc img{animation-play-state:running}
+.disc img{width:100%;height:100%;display:block;border-radius:50%;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));will-change:transform}
 @keyframes spin{to{transform:rotate(360deg)}}
 .disc::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(closest-side,rgba(58,166,212,.0) 70%,rgba(58,166,212,.35) 85%,transparent);opacity:0;transition:opacity .4s}
 .spin .disc::before{opacity:1;animation:beat .46s ease-in-out infinite alternate}
@@ -140,7 +139,6 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .tl li.mine{color:var(--blue)}
 .tl li.off{opacity:.25}
 .tl li .pl{margin-left:auto;font-size:12px;color:var(--blue)}
-.wm{position:absolute;inset:-40%;pointer-events:none;display:flex;flex-wrap:wrap;align-content:center;gap:34px 50px;transform:rotate(-24deg);opacity:.11;font-size:13px;font-weight:700;letter-spacing:.06em;white-space:nowrap;color:#fff}
 .hold{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity .2s}
 .hold span{background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:10px 16px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center}
 .tl.see .hold{opacity:0}
@@ -194,7 +192,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <div class="gh"><i><svg viewBox="0 0 24 24" fill="#f6c845"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></i><div><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé</small></div><div class="clock" id="clock"><small>expire dans</small><br><b id="clk">10:00</b></div></div>
     <div class="quota" id="quota"><u></u><u></u><span>2 morceaux à écouter en entier</span></div>
     <div class="hint">Garde le doigt posé pour voir la tracklist, relâche sur un titre pour l'écouter.</div>
-    <div class="tl" id="tl"><ol id="tlist"></ol><div class="wm" id="wm"></div><div class="hold"><span>👆 Maintiens pour voir</span></div></div>
+    <div class="tl" id="tl"><ol id="tlist"></ol><div class="hold"><span>👆 Maintiens pour voir</span></div></div>
     <div class="player" id="player"><button id="pp" aria-label="Lecture / pause"></button><div class="pt"><b id="ptT"></b><div class="bar"><i id="ptB"></i></div></div></div>
     <div class="sheet" id="sheet"><p id="shT"></p><div class="row"><button class="no" id="shNo">Annuler</button><button class="yes" id="shYes">Écouter</button></div></div>
     <div class="dead" id="dead"><img class="mini" src="vinyle.webp" alt="" style="width:110px;border-radius:50%;opacity:.5"><b>Lien expiré</b><p>Le dossier n'est plus disponible.</p><a class="go" href="/" style="margin-top:22px">Retour au site</a></div>
@@ -281,18 +279,52 @@ function makeRounds(pool) {
   return shuffle(pick).map(t => {
     const same = shuffle(pool.filter(x => x !== t && x.artist === t.artist)), other = shuffle(pool.filter(x => x.artist !== t.artist));
     const wrong = [...same, ...other].slice(0, 3);
-    return { t, opts: shuffle([t, ...wrong]), at: 4 + Math.random() * 18 };
+    return { t, opts: shuffle([t, ...wrong]), at: 2 + Math.random() * 20 };
   });
 }
 
-/* ---------- lecture : 2 lecteurs débloqués au premier toucher (exigence de l'iPhone) ---------- */
-const players = [new Audio(), new Audio()]; players.forEach(p => { p.preload = 'auto'; p.playsInline = true; p.setAttribute('playsinline', ''); });
-let pIdx = 0;
+/* ---------- lecture : WebAudio, 5 s exactes, voix atténuées ----------
+   Les aperçus Apple contiennent souvent le refrain, donc le titre chanté. On joue le morceau « sans voix » :
+   la différence gauche − droite efface ce qui est au centre du mix (la voix), et on garde les basses
+   (kick, 808) en dessous de 170 Hz. Si le morceau est presque mono, on garde seulement les basses et les aigus. */
 function unlock() {
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (_) {}
-  players.forEach(p => { p.src = 'data:audio/mp4;base64,AAAAHGZ0eXBNNEEgAAAAAE00QSBtcDQyaXNvbQAAAAhmcmVlAAAAAG1kYXQ='; p.muted = true; p.play().catch(() => {}); setTimeout(() => { p.pause(); p.muted = false; }, 60); });
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch (_) {}
 }
-function prep(r) { const p = players[pIdx]; p.src = r.t.url; p.load(); r.p = p; pIdx = 1 - pIdx; }
+function prep(r) {
+  if (r.bufP) return;
+  r.bufP = fetch(r.t.url).then(x => x.arrayBuffer()).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej)));
+  r.bufP.catch(() => {});
+}
+let snd = null;
+function graph(buf, at) {
+  const t = ac.currentTime + .05, src = ac.createBufferSource(); src.buffer = buf;
+  const master = ac.createGain(); master.connect(ac.destination);
+  master.gain.setValueAtTime(0, t); master.gain.linearRampToValueAtTime(1, t + .08);
+  master.gain.setValueAtTime(1, t + SNIP / 1000 - .3); master.gain.linearRampToValueAtTime(0, t + SNIP / 1000);
+  let stereo = buf.numberOfChannels > 1;
+  if (stereo) {   /* le mix est-il vraiment stéréo sur ce passage ? */
+    const L = buf.getChannelData(0), R = buf.getChannelData(1), i0 = Math.floor(at * buf.sampleRate), i1 = Math.min(L.length, i0 + Math.floor(SNIP / 1000 * buf.sampleRate));
+    let m = 0, d = 0; for (let i = i0; i < i1; i += 8) { const a = L[i] + R[i], b = L[i] - R[i]; m += a * a; d += b * b; }
+    stereo = d > m * .02;
+  }
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 170; lp.Q.value = .7;
+  const low = ac.createGain(); low.gain.value = .9; src.connect(lp).connect(low).connect(master);
+  if (stereo) {
+    const sp = ac.createChannelSplitter(2), gl = ac.createGain(), gr = ac.createGain(), side = ac.createGain();
+    gl.gain.value = 1; gr.gain.value = -1; side.gain.value = 1.7;
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 170;
+    src.connect(sp); sp.connect(gl, 0); sp.connect(gr, 1); gl.connect(side); gr.connect(side); side.connect(hp).connect(master);
+  } else {
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4500;
+    const hi = ac.createGain(); hi.gain.value = 1.4; src.connect(hp).connect(hi).connect(master);
+  }
+  src.start(t, at, SNIP / 1000 + .02);
+  snd = { src, master };
+}
+function hush() {
+  if (!snd) return; const { src, master } = snd; snd = null;
+  try { const t = ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + .12); src.stop(t + .15); } catch (_) {}
+}
 
 /* ---------- le jeu ---------- */
 let rounds = [], n = 0, lives = LIVES, timer = 0, startAt = 0, stopAt = 0, raf = 0, ticked = 0, answered = false;
@@ -326,13 +358,15 @@ function round() {
   play(r);
 }
 function play(r) {
-  const p = r.p; $('app').classList.add('loading');
+  $('app').classList.add('loading'); prep(r);
   let begun = false;
-  const begin = () => { if (begun) return; begun = true; $('app').classList.remove('loading'); $('app').classList.add('spin'); startTimer(); stopAt = setTimeout(() => { p.pause(); $('app').classList.remove('spin'); }, SNIP); };
-  const go = () => { try { p.currentTime = Math.min(r.at, (p.duration || 30) - 6); } catch (_) {} p.play().then(begin).catch(begin); };
-  if (p.readyState >= 1) go(); else p.addEventListener('loadedmetadata', go, { once: true });
-  p.addEventListener('playing', begin, { once: true });
-  setTimeout(begin, 6000);   /* réseau lent : le chrono part quand même */
+  const begin = buf => {
+    if (begun || answered) return; begun = true; $('app').classList.remove('loading'); $('app').classList.add('spin');
+    if (buf) { try { ac.resume(); graph(buf, Math.min(r.at, buf.duration - SNIP / 1000 - .5)); } catch (_) {} }
+    startTimer(); stopAt = setTimeout(() => $('app').classList.remove('spin'), SNIP);
+  };
+  r.bufP.then(begin).catch(() => begin(null));
+  setTimeout(() => begin(null), 9000);   /* réseau très lent : le chrono part quand même */
 }
 function startTimer() {
   startAt = performance.now(); ticked = 0; cancelAnimationFrame(raf);
@@ -349,7 +383,7 @@ $('opts').addEventListener('click', e => { const b = e.target.closest('.opt'); i
 function answer(i) {
   if (answered) return; answered = true; cancelAnimationFrame(raf);
   const r = rounds[n], ok = i >= 0 && r.opts[i] === r.t, btns = [...document.querySelectorAll('.opt')];
-  $('opts').classList.add('lock'); $('track').classList.remove('hurry');
+  hush(); $('opts').classList.add('lock'); $('track').classList.remove('hurry');
   btns.forEach((b, k) => { if (r.opts[k] === r.t) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); else b.classList.add('dim'); });
   const art = ARTISTS.find(a => a.key === r.t.artist).name;
   $('pill').className = 'pill ' + (ok ? 'good' : 'bad');
@@ -362,7 +396,7 @@ function answer(i) {
     const l = document.querySelectorAll('.life')[LIVES - 1 - lives]; if (l) { l.classList.add('pop'); setTimeout(() => l.classList.add('gone'), 300); const b = l.getBoundingClientRect(); burst(b.left + 10, b.top + 10, 14, ['#e0313a', '#fff']); }
   }
   setTimeout(() => {
-    r.p.pause(); clearTimeout(stopAt); $('app').classList.remove('spin');
+    clearTimeout(stopAt); $('app').classList.remove('spin');
     if (!lives) return endLose();
     if (n === ROUNDS - 1) return endWin();
     btns.forEach(b => b.classList.add('out'));
@@ -403,9 +437,6 @@ function gift() {
   $('sMsg').classList.remove('on'); $('sIntro').classList.remove('on'); $('sEnd').classList.remove('on');
   if (!mem.giftAt) { mem.giftAt = Date.now(); save(); stat('Jeu · drive ouvert'); }
   mem.plays = mem.plays || [];
-  const code = (mem.giftAt.toString(36).slice(-4)).toUpperCase(), d = new Date(mem.giftAt);
-  const tag = `SENBYOZ · ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · #${code}`;
-  $('wm').innerHTML = Array(60).fill(`<span>${tag}</span>`).join('');
   $('tlist').innerHTML = TRACKS.map((t, i) => `<li data-i="${i}"><em>${i + 1}</em>${esc(t)}<span class="pl"></span></li>`).join('');
   drawQuota(); $('gift').classList.add('on');
   clearInterval(gT); tickG(); gT = setInterval(tickG, 500);
@@ -451,6 +482,23 @@ gp.addEventListener('timeupdate', () => { $('ptB').style.width = (gp.currentTime
 gp.addEventListener('ended', () => { $('pp').innerHTML = ICO.play; });
 if (window.__gift || (TEST && /[?&]gift=1/.test(location.search))) gift();
 
+
+/* ---------- vinyle : tourne pendant l'extrait, puis revient se poser logo à l'endroit ---------- */
+(() => {
+  const img = document.querySelector('#disc img'); let a = 0, v = 0, last = 0, on = false;
+  const loop = t => {
+    const dt = last ? Math.min(50, t - last) : 16; last = t;
+    on = $('app').classList.contains('spin');
+    if (on) { v = Math.min(.17, v + dt * .0006); a += v * dt; }
+    else if (v > 0 || a % 360) {   /* freine et finit pile à 0° (logo en haut) */
+      const target = Math.ceil(a / 360) * 360, rest = target - a;
+      v = Math.max(.012, Math.min(v, rest * .004)); a = Math.min(target, a + v * dt); if (a >= target) { a = 0; v = 0; }
+    }
+    img.style.transform = `rotate(${a % 360}deg)`;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+})();
 /* ---------- particules et confettis ---------- */
 const cv = $('fx'), cx = cv.getContext('2d'); let parts = [], fxRaf = 0;
 const size = () => { const r = devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; cx.setTransform(r, 0, 0, r, 0, 0); };
