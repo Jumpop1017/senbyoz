@@ -368,9 +368,12 @@
     var f = 0; try { f = +sessionStorage.getItem('senbyozFromJeu') || 0; } catch (_) {}
     if (!f || Date.now() - f > 30 * 60e3 || !gagne() || (mem.m2 && mem.s3)) return;
     try { sessionStorage.removeItem('senbyozFromJeu'); } catch (_) {}
-    if (chat && chat.classList.contains('on')) relance(); else setTimeout(function () { openChat('icone'); }, 350);
+    if (chat && chat.classList.contains('on')) setTimeout(relance, 500); else setTimeout(function () { openChat('icone'); }, 350);
   }
-  addEventListener('pageshow', function (e) { if (e.persisted && mem.opened) { showIcon(); badge(); retour(); } });
+  /* page restaurée par le geste retour (Safari la garde en mémoire) ou simplement réaffichée */
+  addEventListener('pageshow', function () { if (mem.opened) { showIcon(); badge(); retour(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && mem.opened) { badge(); retour(); } });
+  addEventListener('focus', function () { if (mem.opened) retour(); });
   /* ---------- icône de la conversation sur l'accueil, en face des stories ---------- */
   var icon = null;
   function badge() {

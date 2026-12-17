@@ -444,6 +444,7 @@ function endLose() {
 }
 function endWin(again) {
   if (TEST) try { sessionStorage.setItem('senbyozTestWin', '1'); } catch (_) {}
+  try { sessionStorage.setItem('senbyozFromJeu', Date.now()); } catch (_) {}
   if (!again) { sfx.win(); stat('Jeu · gagné', { vies: lives }); mem.won = Date.now(); save(); confetti(); }
   $('eT').textContent = 'Gagné !'; $('eP').textContent = again ? 'Tu as déjà trouvé les 8 titres.' : `Les 8 titres trouvés, avec ${lives} vie${lives > 1 ? 's' : ''} en réserve.`;
   $('eS').textContent = 'Ton cadeau arrive ici très bientôt.';
