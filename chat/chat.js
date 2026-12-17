@@ -38,6 +38,7 @@
   function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.sent = Array.isArray(o.sent) ? o.sent : []; return o; } catch (_) { return { sent: [] }; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} }
   var mem = load();
+  try { if (history.state && history.state.sbzChat) history.replaceState(null, ''); } catch (_) {}
   /* après le 22/12 : plus de notification, mais ceux qui ont ouvert la conversation gardent l'icône */
   var ended = Date.now() > FIN && !/[?&]chat=1/.test(q);
   if (ended && !mem.opened) return;
@@ -183,11 +184,18 @@
     held = !!(window.senbyozAudio && window.senbyozAudio.hold && window.senbyozAudio.hold());
     fit();
     chat.classList.remove('closing');
+    try { if (!(history.state && history.state.sbzChat)) history.pushState({ sbzChat: 1 }, ''); } catch (_) {}
     requestAnimationFrame(function () { requestAnimationFrame(function () { chat.classList.add('on'); veil.classList.add('on'); }); });
-    if (!played) { played = true; if (first) setTimeout(script, 550); else history(); }
+    if (!played) { played = true; if (first) setTimeout(script, 550); else histo(); }
   }
-  function closeChat() {
+  function back() {
+    try { if (history.state && history.state.sbzChat) { history.back(); return; } } catch (_) {}
+    closeChat();
+  }
+  function closeChat(geste) {
     if (!chat) return;
+    /* geste « retour » de Safari : le navigateur a déjà fait glisser l'écran, on ferme sans rejouer l'animation */
+    if (geste === true) { chat.classList.add('drag'); veil.style.transition = 'none'; setTimeout(function () { chat.classList.remove('drag'); veil.style.transition = ''; }, 80); }
     chat.classList.add('closing'); chat.style.transform = '';
     chat.classList.remove('on'); veil.classList.remove('on');
     var inp = chat.querySelector('input'); if (inp) inp.blur();
@@ -202,16 +210,13 @@
       '<div class="ls"><div class="sp"></div></div>' +
       '<div class="ft"><div class="bar">' + ICON.photo + '<input type="text" enterkeyhint="send" maxlength="300" placeholder="Message…" aria-label="Message"><span class="mic">' + ICON.mic + '</span><button class="snd" aria-label="Envoyer">' + ICON.up + '</button></div></div>';
     veil = document.createElement('div'); veil.className = 'sbzV'; document.body.appendChild(veil);
-    veil.addEventListener('click', closeChat);
+    veil.addEventListener('click', function () { back(); });
     document.body.appendChild(chat);
     ls = chat.querySelector('.ls');
-    /* glisser depuis le bord gauche pour revenir, comme sur iPhone */
-    var x0 = null, dx = 0;
-    chat.addEventListener('pointerdown', function (e) { if (e.clientX > 32 || e.pointerType === 'mouse') return; x0 = e.clientX; dx = 0; chat.classList.add('drag'); });
-    chat.addEventListener('pointermove', function (e) { if (x0 == null) return; dx = Math.max(0, e.clientX - x0); chat.style.transform = 'translateX(' + dx + 'px)'; veil.style.opacity = .6 * (1 - dx / innerWidth); });
-    var rel = function () { if (x0 == null) return; x0 = null; chat.classList.remove('drag'); veil.style.opacity = ''; if (dx > innerWidth * .3) closeChat(); else chat.style.transform = ''; };
-    chat.addEventListener('pointerup', rel); chat.addEventListener('pointercancel', rel);
-    chat.querySelector('.bk').addEventListener('click', closeChat);
+    /* revenir en arrière (geste du bord de l'écran, bouton retour du téléphone) ferme la conversation
+       au lieu de quitter la page : on ajoute une étape à l'historique du navigateur */
+    addEventListener('popstate', function () { if (chat.classList.contains('on')) closeChat(true); });
+    chat.querySelector('.bk').addEventListener('click', function () { back(); });
     var bar = chat.querySelector('.bar'), inp = chat.querySelector('input');
     inp.addEventListener('input', function () { bar.classList.toggle('typing', !!inp.value.trim()); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
@@ -220,7 +225,7 @@
     inp.addEventListener('focus', function () { setTimeout(down, 300); });
     limit();
     if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
-    addEventListener('keydown', function (e) { if (e.key === 'Escape' && chat.classList.contains('on')) closeChat(); });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && chat.classList.contains('on')) back(); });
   }
   /* clavier du téléphone : la conversation reste au-dessus */
   function fit() {
@@ -263,7 +268,7 @@
     busy = false;
   }
   /* conversation déjà vue : tout est affiché d'un coup, avec les heures d'origine */
-  function history() {
+  function histo() {
     ls.classList.add('nof');
     var ts = mem.ts || mem.opened, tm = mem.tm || ts;
     add('<div class="tm">' + quand(ts) + '</div>');
@@ -286,6 +291,7 @@
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('[data-drive]'); if (!a) return;
       e.preventDefault(); track('Notif · lien drive');
+      try { if (history.state && history.state.sbzChat) history.replaceState(null, ''); } catch (_) {}
       setTimeout(function () { location.href = a.getAttribute('href'); }, 450);
     }, true);
   }
