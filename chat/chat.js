@@ -117,6 +117,8 @@
   '.sbzI img{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #000;background:#000}' +
   '.sbzI i{position:absolute;right:-3px;bottom:-3px;width:21px;height:21px;border-radius:50%;background:#3c5bf6;border:2px solid #000;display:grid;place-items:center}' +
   '.sbzI i svg{width:12px;height:12px}' +
+  '.sbzI .nb{position:absolute;top:-4px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b4a;color:#fff;font:700 11px/20px -apple-system,system-ui,sans-serif;text-align:center;border:2px solid #000;animation:sbzNb 1.4s ease-in-out infinite}' +
+  '@keyframes sbzNb{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}' +
   '.sbzI .l{font:600 10px/1.2 -apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}' +
   '@media (min-width:900px){.sbzI{position:fixed;top:24px;right:28px;width:76px}.sbzI .o{width:60px;height:60px}.sbzI .l{font-size:11px}}' +
   '@keyframes sbzIcon{0%{opacity:0;transform:scale(.3) rotate(-20deg)}100%{opacity:1;transform:none}}' +
@@ -242,8 +244,8 @@
     var lbl = add('<div class="wr">' + who + ' écrit…</div>');
     return function () { row.classList.add('bye'); lbl.classList.add('bye'); return new Promise(function (r) { setTimeout(function () { row.remove(); lbl.remove(); r(); }, 200); }); };
   }
-  function msg(img, html, last) {
-    var prevLast = ls.querySelector('.row.last.g-' + img.replace(/\W/g, ''));
+  function msg(img, html, nouveau) {
+    var prevLast = nouveau ? null : ls.querySelector('.row.last.g-' + img.replace(/\W/g, ''));
     if (prevLast) prevLast.classList.remove('last');
     return add('<div class="row last g-' + img.replace(/\W/g, '') + '"><img class="av" src="' + BASE + img + '" alt=""><div class="bb">' + html + '</div></div>');
   }
@@ -266,6 +268,7 @@
     lastT = mem.tm; mem.done = 1; save(mem);
     if (mem.sent.length) { await wait(500); for (var i = 0; i < mem.sent.length; i++) { mineT(mem.sent[i]); await wait(140); } }
     busy = false;
+    relance();
   }
   /* conversation déjà vue : tout est affiché d'un coup, avec les heures d'origine */
   function histo() {
@@ -279,8 +282,27 @@
     add('<div class="nm">Maarcolme</div>');
     msg('maarcolme.webp', 'Ok je regarde ça taleur');
     lastT = tm;
-    mem.sent.forEach(mineT);
+    /* messages du visiteur et 2e message de Maarcolme, dans l'ordre où ils sont arrivés */
+    var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 });
+    items.sort(function (a, b) { return a.t - b.t; }).forEach(function (m) { if (m.m2) maar2(m.t); else mineT(m); });
     requestAnimationFrame(function () { ls.scrollTop = ls.scrollHeight; setTimeout(function () { ls.classList.remove('nof'); }, 50); });
+    setTimeout(relance, 700);
+  }
+  /* après une victoire au blind test : Maarcolme revient dans la conversation */
+  var M2 = 'Oh j’ai regardé mais y’a que 2 sons qui jouent frr';
+  function gagne() { try { return !!JSON.parse(localStorage.getItem('senbyozJeu') || '{}').won; } catch (_) { return false; } }
+  function maar2(t) {
+    if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
+    lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp', M2, true);
+  }
+  async function relance() {
+    if (mem.m2 || !gagne() || busy) return;
+    busy = true; await wait(600);
+    var t = Date.now(); if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
+    add('<div class="nm">Maarcolme</div>');
+    var stop = typing('Maarcolme', 'maarcolme.webp'); await wait(1900); await stop();
+    mem.m2 = t; save(mem); lastT = t; msg('maarcolme.webp', M2, true);
+    busy = false; badge();
   }
   function mineT(m) {
     if (m.t - lastT > ECART) add('<div class="tm">' + quand(m.t) + '</div>');
@@ -322,6 +344,10 @@
   }
   /* ---------- icône de la conversation sur l'accueil, en face des stories ---------- */
   var icon = null;
+  function badge() {
+    if (!icon) return; var on = gagne() && !mem.m2, b = icon.querySelector('.nb');
+    if (on && !b) icon.querySelector('.o').insertAdjacentHTML('beforeend', '<b class="nb">1</b>'); else if (!on && b) b.remove();
+  }
   function showIcon() {
     if (icon || !mem.opened) return;
     var head = document.querySelector('header'); if (!head || !head.querySelector('h1 .logo')) return;   /* accueil seulement */
@@ -332,6 +358,7 @@
     icon.innerHTML = '<span class="o"><img src="' + BASE + 'projet.webp" alt=""><i>' + ICON.bulle + '</i></span><span class="l">Groupe</span>';
     icon.addEventListener('click', function () { openChat('icone'); });
     head.appendChild(icon);
+    badge();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
