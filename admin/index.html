@@ -314,6 +314,36 @@ button{-webkit-tap-highlight-color:transparent}
 .hc .tip{position:absolute;top:-6px;transform:translateX(-50%);background:#fff;color:#000;font-size:12px;font-weight:500;padding:3px 8px;border-radius:7px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
 .hc .tip.on{opacity:1}
 @media (min-width:1000px){.cbody{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:24px}}
+
+/* ---------- onglet « Groupe » : messages envoyés dans la fausse conversation du site ---------- */
+.gtab{all:unset;cursor:pointer;position:fixed;z-index:40;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;border-radius:12px 0 0 12px;background:#1a1a1a;border:1px solid #2e2e2e;border-right:0;box-shadow:-6px 0 24px rgba(0,0,0,.45);color:#fff;transition:padding .25s,background .25s}
+.gtab:hover{padding-right:12px;background:#222}
+.gtab svg{width:19px;height:19px;color:var(--lav)}
+.gtab span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:500;letter-spacing:.04em}
+.gtab b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--pink);color:#000;font-size:11px;font-weight:700;display:grid;place-items:center;animation:twinkle 1.6s infinite}
+.gtab b[hidden]{display:none}
+.gdim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+.gdim.on{opacity:1;pointer-events:auto}
+.gdr{position:fixed;z-index:61;top:0;right:0;bottom:0;width:min(440px,94vw);background:#0f0f0f;border-left:1px solid #262626;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .5s cubic-bezier(.2,1.15,.3,1);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.gdr.on{transform:none}
+.gdr .gh{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #222}
+.gdr .gh img{width:40px;height:40px;border-radius:50%;background:#000;border:1px solid #2a2a2a}
+.gdr .gh h2{font-size:17px;font-weight:500;flex:1;line-height:1.2}
+.gdr .gh h2 small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.gdr .gx{all:unset;cursor:pointer;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#1a1a1a;color:var(--mute)}
+.gdr .gs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 18px}
+.gdr .gs div{background:#171717;border:1px solid #242424;border-radius:10px;padding:8px 10px}
+.gdr .gs small{display:block;color:var(--mute);font-size:11px;line-height:1.3}
+.gdr .gs b{font-size:19px;font-weight:600}
+.gdr .gl{flex:1;overflow-y:auto;padding:4px 18px 24px;overscroll-behavior:contain}
+.gv{padding:14px 0;border-top:1px solid #1d1d1d}
+.gv:first-child{border-top:0}
+.gv .who{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:12px;margin-bottom:8px}
+.gv .who b{color:#ddd;font-weight:500}
+.gv .bs{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.gv .bs p{margin:0;max-width:86%;background:#3c5bf6;color:#fff;border-radius:18px;padding:8px 13px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.gv .bs p.new{animation:inUp .6s cubic-bezier(.2,1.3,.4,1) both;box-shadow:0 0 18px rgba(60,91,246,.7)}
+.gv .bs time{color:var(--dim);font-size:11px}
 </style>
 </head>
 <body>
@@ -323,12 +353,20 @@ button{-webkit-tap-highlight-color:transparent}
     <h4>Senbyoz</h4>
     <nav class="nav">
       <span class="cur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Tableau de bord</span>
-      <a href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/></svg>Voir le site</a>
+      <a href="#groupe" id="gnav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/></svg>Groupe</a><a href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/></svg>Voir le site</a>
     </nav>
     <button class="lock" id="lockSide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4"/><path d="M5 12h11"/></svg>Verrouiller</button>
   </aside>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
+  <button class="gtab" id="gtab" hidden aria-label="Messages du groupe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/></svg><span>Groupe</span><b id="gbadge" hidden>0</b></button>
+  <div class="gdim" id="gdim"></div>
+  <aside class="gdr" id="gdr" aria-label="Messages du groupe" aria-hidden="true">
+    <div class="gh"><img src="/chat/projet.webp" alt=""><h2>Senbyoz projet<small>Messages envoyés par les visiteurs (5 max chacun)</small></h2><button class="gx" id="gx" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="gs"><div><small>Notifs vues</small><b id="gN1">–</b></div><div><small>Conversations ouvertes</small><b id="gN2">–</b></div><div><small>Clics sur le lien</small><b id="gN3">–</b></div></div>
+    <div class="gl" id="gl"><div class="empty">Chargement…</div></div>
+  </aside>
+
   <div class="main">
     <form class="login" id="login" hidden>
       <img src="logo.png" alt="Senbyoz">
@@ -734,6 +772,58 @@ $('cdWrap').addEventListener('pointermove', cdPoint);
 $('cdWrap').addEventListener('pointerdown', cdPoint);
 $('cdWrap').addEventListener('pointerleave', () => { $('cdTip').classList.remove('on'); const d = $('cdCur'); if (d) d.style.opacity = 0; });
 window.calShow = calShow;
+
+/* ---------- onglet « Groupe » : messages de la fausse conversation (chat.js sur le site) ---------- */
+const GROUPE = { t0: Date.parse('2026-12-17T00:00:00-04:00'), data: new Map(), list: [], first: true, busy: false };
+let gSeen = 0; try { gSeen = +localStorage.getItem('senbyozGroupeVu') || 0; } catch (_) {}
+function gOpen(on) {
+  $('gdr').classList.toggle('on', on); $('gdim').classList.toggle('on', on); $('gdr').setAttribute('aria-hidden', !on);
+  if (on) { gSeen = Date.now(); try { localStorage.setItem('senbyozGroupeVu', gSeen); } catch (_) {} gBadge(); loadGroupe(); }
+}
+$('gtab').addEventListener('click', () => gOpen(true));
+$('gnav').addEventListener('click', e => { e.preventDefault(); gOpen(true); });
+$('gx').addEventListener('click', () => gOpen(false));
+$('gdim').addEventListener('click', () => gOpen(false));
+addEventListener('keydown', e => { if (e.key === 'Escape') gOpen(false); });
+function gBadge() {
+  const n = GROUPE.list.filter(r => r.t > gSeen).length, b = $('gbadge');
+  b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
+}
+async function loadGroupe() {
+  if (GROUPE.busy || !wid || document.hidden) return; GROUPE.busy = true;
+  try {
+    const w = [GROUPE.t0, Date.now()], qs = `startAt=${w[0]}&endAt=${Math.round(w[1])}`;
+    const [res, ev] = await Promise.all([
+      api(`/websites/${wid}/events?${qs}&search=${encodeURIComponent('Message chat')}&pageSize=200&page=1`),
+      api(`/websites/${wid}/metrics?${q(w)}&type=event&limit=100`).catch(() => null)]);
+    const cnt = k => { const r = (ev || []).find(x => x.x === k); return r ? r.y : 0; };
+    if (ev) { $('gN1').textContent = fmt(cnt('Notif · vue')); $('gN2').textContent = fmt(cnt('Notif · ouverte')); $('gN3').textContent = fmt(cnt('Notif · lien drive')); }
+    const evs = ((res && res.data) || []).filter(e => e.eventName === 'Message chat' && e.hostname !== ADMIN_HOST);
+    const fresh = [];
+    for (const e of evs) {
+      if (GROUPE.data.has(e.id)) continue;
+      const d = await api(`/websites/${wid}/event-data/${e.id}`).catch(() => null);
+      const o = {}; for (const r of d || []) o[r.dataKey] = r.stringValue ?? r.numberValue;
+      GROUPE.data.set(e.id, { id: e.id, t: Date.parse(e.createdAt), message: String(o.message || ''), sid: e.sessionId || e.id, city: e.city || '', device: e.device || '' });
+      if (!GROUPE.first && Date.parse(e.createdAt) > openedAt - 60e3) fresh.push(e.id);
+    }
+    GROUPE.list = evs.map(e => GROUPE.data.get(e.id)).filter(Boolean).sort((a, b) => b.t - a.t);
+    GROUPE.first = false;
+    drawGroupe(fresh); gBadge();
+    for (const id of fresh.slice(0, 3)) toast('chat', GROUPE.data.get(id).message, 1);
+  } catch (_) {} finally { GROUPE.busy = false; }
+}
+function drawGroupe(fresh = []) {
+  if (!GROUPE.list.length) { $('gl').innerHTML = '<div class="empty">Aucun message pour l’instant.</div>'; return; }
+  const by = new Map();
+  for (const r of GROUPE.list) { if (!by.has(r.sid)) by.set(r.sid, []); by.get(r.sid).push(r); }
+  const tel = { mobile: 'téléphone', desktop: 'ordinateur', tablet: 'tablette', laptop: 'ordinateur' };
+  $('gl').innerHTML = [...by.values()].map(ms => {
+    const a = ms.slice().sort((x, y) => x.t - y.t), r0 = a[0];
+    const who = [r0.city, tel[r0.device] || r0.device].filter(Boolean).map(esc).join(' · ') || 'Visiteur';
+    return `<div class="gv"><div class="who"><b>${who}</b><span>${a.length} / 5 · ${ilya(a[a.length - 1].t)}</span></div><div class="bs">${a.map(m => `<p class="${fresh.includes(m.id) ? 'new' : ''}">${esc(m.message)}</p>`).join('')}</div></div>`;
+  }).join('');
+}
 /* ---------- provenance : pays et villes des visiteurs (déduits par Umami de l'adresse IP, sans la garder) ---------- */
 let geoBy = 'country';
 const PAYS = (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (_) { return null; } })();
@@ -1069,9 +1159,9 @@ const ICON_REP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 function toast(kind, title, n, sub) {
   const box = $('toasts'); while (box.children.length >= 4) box.firstElementChild.remove();
   const el = document.createElement('div'); el.className = 'toast ' + kind;
-  const head = kind === 'msg' ? `Réponse à ${sub}` : kind === 'like' ? (n > 1 ? `${n} nouveaux j'aime` : "Nouveau j'aime") : (n > 1 ? `${n} nouveaux replays` : 'Extrait rejoué');
+  const head = kind === 'chat' ? 'Message dans le groupe' : kind === 'msg' ? `Réponse à ${sub}` : kind === 'like' ? (n > 1 ? `${n} nouveaux j'aime` : "Nouveau j'aime") : (n > 1 ? `${n} nouveaux replays` : 'Extrait rejoué');
   const ICON_MSG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>';
-  el.innerHTML = `<span class="ti">${kind === 'msg' ? ICON_MSG : kind === 'like' ? ICON_LIKE : ICON_REP}</span><span><b>${esc(head)}</b><small>${esc(kind === 'msg' ? '« ' + title.slice(0, 90) + (title.length > 90 ? '…' : '') + ' »' : title + " · à l'instant")}</small></span>`;
+  el.innerHTML = `<span class="ti">${kind === 'msg' || kind === 'chat' ? ICON_MSG : kind === 'like' ? ICON_LIKE : ICON_REP}</span><span><b>${esc(head)}</b><small>${esc(kind === 'msg' || kind === 'chat' ? '« ' + title.slice(0, 90) + (title.length > 90 ? '…' : '') + ' »' : title + " · à l'instant")}</small></span>`;
   const bye = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 420); };
   el.addEventListener('click', bye); setTimeout(bye, 5000);
   box.appendChild(el); chime(kind);
@@ -1099,15 +1189,16 @@ async function watchEvents() {
 }
 function start() {
   markAdminDevice();
-  $('login').hidden = true; $('app').hidden = false; $('lockBtn').hidden = false; $('side').hidden = false;
+  $('login').hidden = true; $('app').hidden = false; $('lockBtn').hidden = false; $('side').hidden = false; $('gtab').hidden = false;
   setFresh('Chargement…');
   document.querySelectorAll('[data-in]').forEach((el, i) => { el.style.animationDelay = (i * 70) + 'ms'; el.classList.add('enter'); el.addEventListener('animationend', ev => { if (ev.animationName === 'inUp') el.classList.remove('enter'); }); });
   requestAnimationFrame(() => { showPeriod(); moveSeg(); });
-  loadTotals().then(() => { beat(); prefetch(); loadReplies(); }); loadLive();
+  loadTotals().then(() => { beat(); prefetch(); loadReplies(); loadGroupe(); }); loadLive();
   timers.push(
     setInterval(() => shareId && !document.hidden && loadLive(), 3000),
     setInterval(() => shareId && !document.hidden && loadTotals(), 3000),
     setInterval(showFresh, 1000),
+    setInterval(loadGroupe, 5000),
     setInterval(prefetch, 20000),
     setInterval(beat, 15000),
     setInterval(watchEvents, 3000),

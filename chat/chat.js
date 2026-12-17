@@ -1,0 +1,247 @@
+/* Senbyoz — fausse notification « Nouveau message » + conversation de groupe animée.
+   Visible du 17/12/2026 au 22/12/2026 23:59 (heure de Martinique), à chaque visite, 5 s après l'ouverture.
+   Le visiteur peut écrire 5 messages au maximum : ils arrivent dans le tableau de bord (événement « Message chat »). */
+(function () {
+  if (window.__senbyozChat) return; window.__senbyozChat = 1;
+  var FIN = Date.parse('2026-12-22T23:59:59-04:00');
+  var q = location.search;
+  if (Date.now() > FIN && !/[?&]chat=1/.test(q)) return;
+
+  var MAX = 5, BASE = '/chat/', DELAI = /[?&]chat=1/.test(q) ? 800 : 5000;
+  var ua = navigator.userAgent || '';
+  var robot = navigator.webdriver || /bot|crawl|spider|headless|preview|lighthouse/i.test(ua);
+
+  /* ---------- statistiques (Umami, mêmes règles que le reste du site) ---------- */
+  function ensureUmami() {
+    if (window.umami || document.querySelector('script[data-website-id]')) return;
+    var s = document.createElement('script');
+    s.defer = true; s.src = 'https://cloud.umami.is/script.js';
+    s.setAttribute('data-website-id', '2b5ebf63-ce15-46eb-8e41-7d74f40f3904');
+    s.setAttribute('data-domains', 'senbyoz.fr,www.senbyoz.fr');
+    s.setAttribute('data-auto-track', 'false');
+    document.head.appendChild(s);
+  }
+  function track(name, data) {
+    if (robot) return;
+    ensureUmami();
+    var start = function () {
+      var t0 = Date.now();
+      (function go() {
+        if (window.umami && umami.track) { try { data ? umami.track(name, data) : umami.track(name); } catch (_) {} }
+        else if (Date.now() - t0 < 20000) setTimeout(go, 300);
+      })();
+    };
+    (window.senbyozPV && window.senbyozPV.then) ? window.senbyozPV.then(start) : start();
+  }
+
+  /* ---------- mémoire de l'appareil : messages déjà envoyés ---------- */
+  var KEY = 'senbyozChat';
+  function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.sent = Array.isArray(o.sent) ? o.sent : []; return o; } catch (_) { return { sent: [] }; } }
+  function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} }
+  var mem = load();
+
+  /* ---------- styles ---------- */
+  var css = '' +
+  '.sbzN,.sbzC{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;box-sizing:border-box}' +
+  '.sbzN *,.sbzC *{box-sizing:border-box}' +
+  '.sbzN{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147483600;width:min(94vw,440px);display:flex;align-items:center;gap:12px;padding:11px 16px 11px 11px;border-radius:24px;' +
+    'background:rgba(150,150,150,.82);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);color:#fff;cursor:pointer;' +
+    'box-shadow:0 10px 34px rgba(0,0,0,.35);transform:translate(-50%,-150%) scale(.92);opacity:0;transition:transform .6s cubic-bezier(.2,1.35,.4,1),opacity .35s;touch-action:none;user-select:none;-webkit-user-select:none}' +
+  '.sbzN.on{transform:translate(-50%,0) scale(1);opacity:1}' +
+  '.sbzN.out{transform:translate(-50%,-150%) scale(.95);opacity:0;transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .45s}' +
+  '.sbzN img{width:52px;height:52px;border-radius:13px;background:#fff;flex:none;display:block}' +
+  '.sbzN b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}' +
+  '.sbzN span{display:block;font-size:15px;font-weight:500;line-height:1.3}' +
+  '.sbzN .tx{min-width:0;flex:1}' +
+  '.sbzN small{position:absolute;right:14px;top:10px;font-size:12px;opacity:.85}' +
+  '.sbzC{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483601;background:#0d0d0d;color:#fff;display:flex;flex-direction:column;' +
+    'transform:translateX(100%);transition:transform .5s cubic-bezier(.2,1.1,.3,1);overscroll-behavior:contain}' +
+  '.sbzC.on{transform:none}' +
+  '.sbzC .hd{flex:none;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px 8px;border-bottom:1px solid #1c1c1c;background:#0d0d0d}' +
+  '.sbzC .bk{all:unset;cursor:pointer;width:38px;height:38px;display:grid;place-items:center}' +
+  '.sbzC .bk svg{width:26px;height:26px}' +
+  '.sbzC .hd img{width:40px;height:40px;border-radius:50%;display:block;background:#000;border:1px solid #2a2a2a}' +
+  '.sbzC .hd h2{margin:0;font-size:19px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.sbzC .hd .cam{width:28px;height:28px;opacity:.95}' +
+  '.sbzC .ls{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 14px 10px;display:flex;flex-direction:column}' +
+  '.sbzC .sp{flex:1}' +
+  '.sbzC .tm{align-self:center;color:#8e8e8e;font-size:13px;margin:14px 0 8px;animation:sbzIn .4s ease both}' +
+  '.sbzC .nm{color:#8e8e8e;font-size:13px;margin:6px 0 4px 58px;animation:sbzIn .3s ease both}' +
+  '.sbzC .row{display:flex;align-items:flex-end;gap:8px;margin:2px 0}' +
+  '.sbzC .av{width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover;visibility:hidden;background:#222}' +
+  '.sbzC .row.last .av{visibility:visible}' +
+  '.sbzC .bb{max-width:76%;background:#262626;border-radius:20px;padding:10px 15px;font-size:16px;line-height:1.35;word-wrap:break-word;overflow-wrap:anywhere;animation:sbzPop .42s cubic-bezier(.2,1.4,.4,1) both;transform-origin:left bottom}' +
+  '.sbzC .me{justify-content:flex-end}' +
+  '.sbzC .me .bb{background:#3c5bf6;transform-origin:right bottom}' +
+  '.sbzC .lk{display:block;color:#4aa3ff;text-decoration:none;font-weight:500}' +
+  '.sbzC .card{display:flex;gap:10px;align-items:center;margin-top:9px;padding:9px 10px;border-radius:13px;background:#1b1b1b;color:#fff;text-decoration:none}' +
+  '.sbzC .card i{width:38px;height:38px;border-radius:9px;background:#2f2f2f;display:grid;place-items:center;flex:none}' +
+  '.sbzC .card i svg{width:22px;height:22px}' +
+  '.sbzC .card b{display:block;font-size:14px;font-weight:600}' +
+  '.sbzC .card small{display:block;font-size:12px;color:#9a9a9a}' +
+  '.sbzC .ty{display:flex;gap:4px;padding:14px 15px}' +
+  '.sbzC .ty u{width:8px;height:8px;border-radius:50%;background:#9a9a9a;text-decoration:none;animation:sbzDot 1.2s infinite ease-in-out}' +
+  '.sbzC .ty u:nth-child(2){animation-delay:.15s}.sbzC .ty u:nth-child(3){animation-delay:.3s}' +
+  '.sbzC .wr{color:#8e8e8e;font-size:12px;margin:3px 0 0 58px;animation:sbzIn .3s ease both}' +
+  '.sbzC .ft{flex:none;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:#0d0d0d}' +
+  '.sbzC .bar{display:flex;align-items:center;gap:10px;background:#262626;border-radius:26px;padding:6px 6px 6px 14px;min-height:48px}' +
+  '.sbzC .bar .ic{width:26px;height:26px;flex:none;opacity:.95}' +
+  '.sbzC .bar input{all:unset;flex:1;min-width:0;font-size:16px;color:#fff;padding:6px 0}' +
+  '.sbzC .bar input::placeholder{color:#8e8e8e}' +
+  '.sbzC .snd{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;background:#fff;color:#000;display:none;place-items:center;flex:none;animation:sbzPop .3s cubic-bezier(.2,1.5,.4,1)}' +
+  '.sbzC .snd svg{width:20px;height:20px}' +
+  '.sbzC .bar.typing .snd{display:grid}.sbzC .bar.typing .mic{display:none}' +
+  '.sbzC .mic{width:36px;display:grid;place-items:center}' +
+  '.sbzC .lim{color:#8e8e8e;font-size:13px;text-align:center;padding:4px 0 2px}' +
+  '@keyframes sbzPop{from{opacity:0;transform:scale(.6) translateY(8px)}to{opacity:1;transform:none}}' +
+  '@keyframes sbzIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}' +
+  '@keyframes sbzDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}' +
+  '@media (prefers-reduced-motion:reduce){.sbzN,.sbzC,.sbzC *{animation:none!important;transition:none!important}}';
+
+  var ICON = {
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg>',
+    cam: '<svg class="cam" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="7" width="17" height="14" rx="3"/><path d="M19.5 12.5l5.5-3v9l-5.5-3"/></svg>',
+    photo: '<svg class="ic" viewBox="0 0 26 26" fill="#fff"><path d="M9.2 4.5h7.6l1.6 2.6h3.1A2.5 2.5 0 0 1 24 9.6v10.4a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 2 20V9.6a2.5 2.5 0 0 1 2.5-2.5h3.1z"/><circle cx="13" cy="14.6" r="4.6" fill="#262626"/><circle cx="13" cy="14.6" r="3" fill="#fff"/></svg>',
+    mic: '<svg class="ic" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="9.5" y="3" width="7" height="13" rx="3.5"/><path d="M5.5 12.5a7.5 7.5 0 0 0 15 0M13 20v3.5M9.5 23.5h7"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="#f6c845"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>'
+  };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var heure = function () { var d = new Date(); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+
+  var style, notif, chat, ls, played = false, busy = false, hideT = 0;
+
+  function mount() {
+    if (style) return;
+    style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
+  }
+
+  /* ---------- la notification ---------- */
+  function showNotif() {
+    if (chat && chat.classList.contains('on')) return;
+    mount();
+    notif = document.createElement('div');
+    notif.className = 'sbzN'; notif.setAttribute('role', 'button'); notif.setAttribute('aria-label', 'Nouveau message de @saal_va13 et @maarcolme13');
+    notif.innerHTML = '<img src="' + BASE + 'notif.webp" alt=""><div class="tx"><b>@saal_va13, @maarcolme13…</b><span>Nouveau message</span></div>';
+    document.body.appendChild(notif);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { notif.classList.add('on'); }); });
+    track('Notif · vue');
+    var y0 = null, dy = 0;
+    notif.addEventListener('pointerdown', function (e) { y0 = e.clientY; dy = 0; clearTimeout(hideT); notif.style.transition = 'none'; });
+    notif.addEventListener('pointermove', function (e) { if (y0 == null) return; dy = Math.min(0, e.clientY - y0); notif.style.transform = 'translate(-50%,' + dy + 'px)'; });
+    var end = function () {
+      if (y0 == null) return; y0 = null; notif.style.transition = ''; notif.style.transform = '';
+      if (dy < -30) hideNotif(); else if (Math.abs(dy) < 8) { hideNotif(true); openChat(); } else hideT = setTimeout(hideNotif, 4000);
+    };
+    notif.addEventListener('pointerup', end); notif.addEventListener('pointercancel', end);
+    hideT = setTimeout(hideNotif, 8000);
+  }
+  function hideNotif(fast) {
+    clearTimeout(hideT); if (!notif) return;
+    var n = notif; notif = null;
+    n.classList.add('out'); setTimeout(function () { n.remove(); }, fast ? 300 : 500);
+  }
+
+  /* ---------- la conversation ---------- */
+  var held = false;
+  function openChat() {
+    mount(); track('Notif · ouverte');
+    if (!chat) build();
+    held = !!(window.senbyozAudio && window.senbyozAudio.hold && window.senbyozAudio.hold());
+    fit();
+    requestAnimationFrame(function () { chat.classList.add('on'); });
+    if (!played) { played = true; setTimeout(script, 550); }
+  }
+  function closeChat() {
+    if (!chat) return;
+    chat.classList.remove('on');
+    var inp = chat.querySelector('input'); if (inp) inp.blur();
+    if (held && window.senbyozAudio && window.senbyozAudio.release) window.senbyozAudio.release();
+    held = false;
+  }
+  function build() {
+    chat = document.createElement('div');
+    chat.className = 'sbzC'; chat.setAttribute('role', 'dialog'); chat.setAttribute('aria-label', 'Conversation Senbyoz projet');
+    chat.innerHTML = '<div class="hd"><button class="bk" aria-label="Retour">' + ICON.back + '</button><img src="' + BASE + 'projet.webp" alt=""><h2>Senbyoz projet</h2>' + ICON.cam + '</div>' +
+      '<div class="ls"><div class="sp"></div></div>' +
+      '<div class="ft"><div class="bar">' + ICON.photo + '<input type="text" enterkeyhint="send" maxlength="300" placeholder="Message…" aria-label="Message"><span class="mic">' + ICON.mic + '</span><button class="snd" aria-label="Envoyer">' + ICON.up + '</button></div></div>';
+    document.body.appendChild(chat);
+    ls = chat.querySelector('.ls');
+    chat.querySelector('.bk').addEventListener('click', closeChat);
+    var bar = chat.querySelector('.bar'), inp = chat.querySelector('input');
+    inp.addEventListener('input', function () { bar.classList.toggle('typing', !!inp.value.trim()); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+    chat.querySelector('.snd').addEventListener('pointerdown', function (e) { e.preventDefault(); });   /* garde le clavier ouvert */
+    chat.querySelector('.snd').addEventListener('click', send);
+    inp.addEventListener('focus', function () { setTimeout(down, 300); });
+    limit();
+    if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && chat.classList.contains('on')) closeChat(); });
+  }
+  /* clavier du téléphone : la conversation reste au-dessus */
+  function fit() {
+    if (!chat) return;
+    var v = window.visualViewport;
+    if (v) { chat.style.height = v.height + 'px'; chat.style.top = v.offsetTop + 'px'; } else { chat.style.height = ''; chat.style.top = ''; }
+    down();
+  }
+  function down() { if (ls) ls.scrollTop = ls.scrollHeight; }
+  function add(html) { var d = document.createElement('div'); d.innerHTML = html; var el = d.firstChild; ls.appendChild(el); down(); return el; }
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function typing(who, img) {
+    var row = add('<div class="row last"><img class="av" src="' + BASE + img + '" alt=""><div class="bb ty"><u></u><u></u><u></u></div></div>');
+    var lbl = add('<div class="wr">' + who + ' écrit…</div>');
+    return function () { row.remove(); lbl.remove(); };
+  }
+  function msg(img, html, last) {
+    var prevLast = ls.querySelector('.row.last.g-' + img.replace(/\W/g, ''));
+    if (prevLast) prevLast.classList.remove('last');
+    return add('<div class="row last g-' + img.replace(/\W/g, '') + '"><img class="av" src="' + BASE + img + '" alt=""><div class="bb">' + html + '</div></div>');
+  }
+  var LIEN = '<a class="lk" href="/sablier/" data-drive>drive.senbyoz.fr/mixtape-13</a>' +
+    '<a class="card" href="/sablier/" data-drive><i>' + ICON.folder + '</i><span><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé · 13 fichiers</small></span></a>';
+  async function script() {
+    busy = true;
+    add('<div class="tm">' + heure() + '</div>');
+    add('<div class="nm">Saalva</div>');
+    var stop = typing('Saalva', 'saalva.webp'); await wait(1500); stop();
+    msg('saalva.webp', 'Yo !! j’ai mis la mixtape sur le drive');
+    stop = typing('Saalva', 'saalva.webp'); await wait(1600); stop();
+    msg('saalva.webp', 'Tiens, c’est ici 👇' + LIEN);
+    await wait(1100);
+    add('<div class="tm">' + heure() + '</div>');
+    add('<div class="nm">Maarcolme</div>');
+    stop = typing('Maarcolme', 'maarcolme.webp'); await wait(1500); stop();
+    msg('maarcolme.webp', 'Ok je regarde ça taleur');
+    if (mem.sent.length) { await wait(500); mem.sent.forEach(function (m) { mine(m.m); }); }
+    busy = false;
+  }
+  chatClick();
+  function chatClick() {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-drive]'); if (!a) return;
+      e.preventDefault(); track('Notif · lien drive');
+      setTimeout(function () { location.href = a.getAttribute('href'); }, 450);
+    }, true);
+  }
+  function mine(txt) { return add('<div class="row me"><div class="bb">' + esc(txt) + '</div></div>'); }
+  function limit() {
+    var ft = chat.querySelector('.ft'), left = MAX - mem.sent.length;
+    if (left > 0) return;
+    ft.innerHTML = '<div class="lim">Tu ne peux plus envoyer de messages dans ce groupe.</div>';
+  }
+  function send() {
+    var inp = chat.querySelector('input'); if (!inp) return;
+    var txt = inp.value.replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!txt || mem.sent.length >= MAX) return;
+    mem.sent.push({ m: txt, t: Date.now() }); save(mem);
+    if (!busy) mine(txt); else setTimeout(function wt() { if (busy) return setTimeout(wt, 400); mine(txt); }, 400);
+    inp.value = ''; chat.querySelector('.bar').classList.remove('typing');
+    track('Message chat', { message: txt, n: mem.sent.length });
+    if (mem.sent.length >= MAX) setTimeout(limit, 250);
+  }
+
+  /* ---------- départ : 5 s après l'ouverture de la page ---------- */
+  function go() { setTimeout(showNotif, DELAI); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
