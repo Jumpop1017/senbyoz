@@ -191,7 +191,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 </div>
 
   <section class="gift" id="gift" aria-label="Dossier MIXTAPE · SENBYOZ">
-    <div class="gh"><i><svg viewBox="0 0 24 24" fill="#f6c845"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></i><div><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé</small></div><div class="clock" id="clock"><small>expire dans</small><br><b id="clk">2:30</b></div></div>
+    <div class="gh"><i><svg viewBox="0 0 24 24" fill="#f6c845"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></i><div><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé</small></div><div class="clock" id="clock"><small>expire dans</small><br><b id="clk">5:00</b></div></div>
     <div class="quota" id="quota"><u></u><u></u><span>2 morceaux à écouter</span></div>
     <div class="hint">Touche un titre pour l'écouter.</div>
     <div class="tl" id="tl"><ol id="tlist"></ol></div>
@@ -432,7 +432,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const TRACKS = ["2''13", "Tout est une question d'image", 'Senbyoz (Quincy Promes)', 'Madame', 'Pé ni yonn', 'Kapès', 'Set sèpan', 'Gecko', 'Kémaëlle', 'Jorja', 'Belle x3', 'Faz', '3F'];
 /* la première minute de chaque morceau (coupée avec un fondu de fin) : sons/01.mp3 … sons/13.mp3 */
 const SRC = i => `sons/${String(i + 1).padStart(2, '0')}.mp3`;
-const DRIVE = 150e3, MAXP = 2, LISTEN = 60;   /* drive ouvert 2 min 30 */   /* chaque morceau gagné s'écoute 1 minute */
+const DRIVE = 5 * 60e3, MAXP = 2, LISTEN = 60;   /* drive ouvert 5 min */   /* chaque morceau gagné s'écoute 1 minute */
 let gT = 0, hov = -1, pick = -1;
 const gp = new Audio(); gp.preload = 'none';
 function gift() {
