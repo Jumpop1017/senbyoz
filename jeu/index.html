@@ -150,6 +150,8 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .player .pt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .player .bar{height:4px;border-radius:2px;background:#262626;margin-top:8px;overflow:hidden}
 .player .bar i{display:block;height:100%;width:0;background:var(--blue)}
+.toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:3;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#2a2a2a;border:1px solid #3a3a3a;color:#fff;border-radius:14px;padding:11px 16px;font-size:14px;white-space:nowrap;transition:opacity .25s,transform .35s cubic-bezier(.2,1.4,.4,1)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 .sheet{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:3;background:#161616;border:1px solid #2a2a2a;border-radius:22px;padding:18px;text-align:center;transform:translateY(130%);transition:transform .45s cubic-bezier(.2,1.3,.4,1)}
 .sheet.on{transform:none}
 .sheet p{margin:0 0 14px;font-size:15.5px;line-height:1.4}
@@ -192,11 +194,10 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
   <section class="gift" id="gift" aria-label="Dossier MIXTAPE · SENBYOZ">
     <div class="gh"><i><svg viewBox="0 0 24 24" fill="#f6c845"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></i><div><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé</small></div><div class="clock" id="clock"><small>expire dans</small><br><b id="clk">5:00</b></div></div>
-    <div class="quota" id="quota"><u></u><u></u><span>2 morceaux à écouter</span></div>
     <div class="hint">Touche un titre pour l'écouter.</div>
     <div class="tl" id="tl"><ol id="tlist"></ol></div>
     <div class="player" id="player"><button id="pp" aria-label="Lecture / pause"></button><div class="pt"><b id="ptT"></b><div class="bar"><i id="ptB"></i></div><small id="ptL" style="color:var(--mute);font-size:11.5px">0 s / 60 s</small></div></div>
-    <div class="sheet" id="sheet"><p id="shT"></p><div class="row"><button class="no" id="shNo">Annuler</button><button class="yes" id="shYes">Écouter</button></div></div>
+    <div class="toast" id="toast"></div>
     <div class="dead" id="dead"><img class="mini" src="vinyle.webp" alt="" style="width:110px;border-radius:50%;opacity:.5"><b>Lien expiré</b><p>Le dossier n'est plus disponible.</p><a class="go" href="/" style="margin-top:22px">Retour au site</a></div>
   </section>
 <canvas id="fx"></canvas>
@@ -479,28 +480,26 @@ function tickG() {
   const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
   $('clk').textContent = `${m}:${String(sec).padStart(2, '0')}`; $('clock').classList.toggle('low', left < 60000);
 }
+/* Le joueur ne sait pas qu'il n'a droit qu'à 2 morceaux : les titres ont tous l'air disponibles.
+   Au-delà de 2, le fichier « ne se lit pas » ; c'est Maarcolme qui lui explique ensuite dans la conversation. */
 function drawQuota() {
-  const used = mem.plays.length;
-  document.querySelectorAll('#quota u').forEach((u, i) => u.classList.toggle('used', i < used));
-  $('quota').querySelector('span').textContent = used >= MAXP ? 'Tes 2 morceaux sont choisis' : `${MAXP - used} morceau${MAXP - used > 1 ? 'x' : ''} à écouter · 1 min chacun`;
-  document.querySelectorAll('#tlist li').forEach(li => { const i = +li.dataset.i, mine = mem.plays.includes(i); li.classList.toggle('mine', mine); li.classList.toggle('off', used >= MAXP && !mine); li.querySelector('.pl').textContent = mine ? '▶ à toi' : ''; });
+  document.querySelectorAll('#tlist li').forEach(li => { const i = +li.dataset.i; li.classList.toggle('mine', i === cur); li.querySelector('.pl').textContent = i === cur ? '▶' : ''; });
 }
-/* toucher un titre = le choisir (avec confirmation) */
+let cur = -1, toastT = 0;
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 const tl = $('tl');
 tl.addEventListener('click', e => { const li = e.target.closest('#tlist li'); if (li) ask(+li.dataset.i); });
 tl.addEventListener('contextmenu', e => e.preventDefault());
 function ask(i) {
-  const mine = mem.plays.includes(i);
-  if (!mine && mem.plays.length >= MAXP) return;
-  if (mine) return listen(i);
-  pick = i; $('shT').textContent = `Écouter « ${TRACKS[i]} » pendant 1 minute ? Il te restera ${MAXP - mem.plays.length - 1} choix.`; $('sheet').classList.add('on');
+  if (mem.plays.includes(i)) return listen(i);
+  if (mem.plays.length >= MAXP) { if (navigator.vibrate) navigator.vibrate(30); return toast('Impossible de lire ce fichier.'); }
+  mem.plays.push(i); save(); stat('Jeu · morceau choisi', { titre: TRACKS[i] }); listen(i);
 }
-$('shNo').onclick = () => $('sheet').classList.remove('on');
-$('shYes').onclick = () => { $('sheet').classList.remove('on'); if (pick < 0) return; mem.plays.push(pick); save(); stat('Jeu · morceau choisi', { titre: TRACKS[pick] }); drawQuota(); listen(pick); };
 const ICO = { play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>' };
 function listen(i) {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
   gp.src = SRC(i); gp.play().catch(() => {});
+  cur = i; drawQuota();
   $('ptT').textContent = TRACKS[i]; $('player').classList.add('on'); $('pp').innerHTML = ICO.pause;
 }
 $('pp').onclick = () => { if (gp.paused) { gp.play(); $('pp').innerHTML = ICO.pause; } else { gp.pause(); $('pp').innerHTML = ICO.play; } };
