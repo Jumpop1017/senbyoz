@@ -115,6 +115,53 @@ h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes cd{0%{transform:scale(2.4);opacity:0}35%{transform:scale(1);opacity:1}100%{transform:scale(.6);opacity:0}}
 .testtag{position:fixed;top:calc(env(safe-area-inset-top) + 20px);right:14px;z-index:7;font-size:11px;font-weight:700;letter-spacing:.08em;color:#000;background:#ffd34d;border-radius:8px;padding:3px 7px}
 canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+
+/* ---------- récompense : le « drive » (10 min, 2 morceaux, tracklist visible seulement doigt posé) ---------- */
+.gift{position:absolute;inset:0;z-index:9;background:#0b0b0b;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);opacity:0;pointer-events:none;transform:translateY(40px);transition:opacity .45s,transform .6s cubic-bezier(.2,1.2,.3,1)}
+.gift.on{opacity:1;pointer-events:auto;transform:none}
+.gh{display:flex;align-items:center;gap:12px;padding:6px 4px 14px;border-bottom:1px solid #1f1f1f}
+.gh i{width:46px;height:46px;border-radius:12px;background:#1d1d1d;display:grid;place-items:center;flex:none}
+.gh i svg{width:28px;height:28px}
+.gh b{display:block;font-size:17px}
+.gh small{color:var(--mute);font-size:12.5px}
+.clock{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.clock b{font-size:22px;color:#fff}
+.clock.low b{color:var(--red);animation:hurry .5s ease-in-out infinite alternate}
+.quota{display:flex;gap:8px;align-items:center;margin:12px 4px 6px;color:#c9ccd3;font-size:13.5px}
+.quota u{width:12px;height:12px;border-radius:50%;border:2px solid var(--blue);text-decoration:none;transition:background .3s}
+.quota u.used{background:var(--blue)}
+.hint{margin:2px 4px 10px;color:var(--mute);font-size:12.5px}
+.tl{position:relative;flex:1;overflow:hidden;border-radius:16px;background:#111;border:1px solid #1f1f1f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tl ol{list-style:none;margin:0;padding:6px 0;filter:blur(9px);transition:filter .18s}
+.tl.see ol{filter:none}
+.tl li{display:flex;align-items:center;gap:12px;padding:11px 16px;font-size:15.5px;border-bottom:1px solid #191919;transition:background .15s,opacity .3s}
+.tl li em{font-style:normal;color:var(--mute);width:22px;font-variant-numeric:tabular-nums}
+.tl li.hov{background:rgba(58,166,212,.18)}
+.tl li.mine{color:var(--blue)}
+.tl li.off{opacity:.25}
+.tl li .pl{margin-left:auto;font-size:12px;color:var(--blue)}
+.wm{position:absolute;inset:-40%;pointer-events:none;display:flex;flex-wrap:wrap;align-content:center;gap:34px 50px;transform:rotate(-24deg);opacity:.11;font-size:13px;font-weight:700;letter-spacing:.06em;white-space:nowrap;color:#fff}
+.hold{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity .2s}
+.hold span{background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:10px 16px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center}
+.tl.see .hold{opacity:0}
+.player{margin-top:12px;border-radius:18px;border:2px solid var(--blue);padding:12px 14px;display:none;gap:12px;align-items:center}
+.player.on{display:flex;animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+.player button{all:unset;cursor:pointer;width:44px;height:44px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;flex:none}
+.player button svg{width:20px;height:20px}
+.player .pt{flex:1;min-width:0}
+.player .pt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .bar{height:4px;border-radius:2px;background:#262626;margin-top:8px;overflow:hidden}
+.player .bar i{display:block;height:100%;width:0;background:var(--blue)}
+.sheet{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:3;background:#161616;border:1px solid #2a2a2a;border-radius:22px;padding:18px;text-align:center;transform:translateY(130%);transition:transform .45s cubic-bezier(.2,1.3,.4,1)}
+.sheet.on{transform:none}
+.sheet p{margin:0 0 14px;font-size:15.5px;line-height:1.4}
+.sheet .row{display:flex;gap:10px}
+.sheet .row button{all:unset;cursor:pointer;flex:1;padding:13px;border-radius:16px;font-weight:700;font-size:15px}
+.sheet .yes{background:#fff;color:#000}.sheet .no{background:#242424;color:#fff}
+.dead{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0b0b;z-index:4}
+.dead.on{display:flex;animation:rise .5s ease both}
+.dead b{font-size:26px;margin:14px 0 6px}
+.dead p{color:#c9ccd3;margin:0}
 @media (max-height:700px){.top{margin-top:38px}.opt,.pill{min-height:54px}.opts{gap:10px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
@@ -142,6 +189,16 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
   <section class="screen" id="sMsg"><img class="mini" src="vinyle.webp" alt=""><h2 id="mT"></h2><p id="mP"></p><small id="mS"></small></section>
   <section class="screen" id="sEnd"><h2 id="eT"></h2><p id="eP"></p><small id="eS"></small><a class="go" id="eGo" href="/" style="margin-top:22px">Retour au site</a></section>
 </div>
+
+  <section class="gift" id="gift" aria-label="Dossier MIXTAPE · SENBYOZ">
+    <div class="gh"><i><svg viewBox="0 0 24 24" fill="#f6c845"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></i><div><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé</small></div><div class="clock" id="clock"><small>expire dans</small><br><b id="clk">10:00</b></div></div>
+    <div class="quota" id="quota"><u></u><u></u><span>2 morceaux à écouter en entier</span></div>
+    <div class="hint">Garde le doigt posé pour voir la tracklist, relâche sur un titre pour l'écouter.</div>
+    <div class="tl" id="tl"><ol id="tlist"></ol><div class="wm" id="wm"></div><div class="hold"><span>👆 Maintiens pour voir</span></div></div>
+    <div class="player" id="player"><button id="pp" aria-label="Lecture / pause"></button><div class="pt"><b id="ptT"></b><div class="bar"><i id="ptB"></i></div></div></div>
+    <div class="sheet" id="sheet"><p id="shT"></p><div class="row"><button class="no" id="shNo">Annuler</button><button class="yes" id="shYes">Écouter</button></div></div>
+    <div class="dead" id="dead"><img class="mini" src="vinyle.webp" alt="" style="width:110px;border-radius:50%;opacity:.5"><b>Lien expiré</b><p>Le dossier n'est plus disponible.</p><a class="go" href="/" style="margin-top:22px">Retour au site</a></div>
+  </section>
 <canvas id="fx"></canvas>
 <script>
 (() => {
@@ -175,8 +232,8 @@ const now = Date.now();
 if (!TEST) {
   if (now < OPEN) return msg('Pas encore…', `Le jeu s'ouvre ${quand(OPEN)}.`, 'Reviens à ce moment-là.');
   if (now >= CLOSE) return msg('Trop tard', 'Le blind test est terminé.', 'Rendez-vous le 13 janvier.');
-  if (mem.won) return endWin(true);
-  if (mem.lostAt && now - mem.lostAt < COOLDOWN) { const m = Math.ceil((COOLDOWN - (now - mem.lostAt)) / 60000); return msg('Raté…', `Reviens dans ${m} min pour retenter ta chance.`, ''); }
+  if (mem.won) window.__gift = 1;
+  else if (mem.lostAt && now - mem.lostAt < COOLDOWN) { const m = Math.ceil((COOLDOWN - (now - mem.lostAt)) / 60000); return msg('Raté…', `Reviens dans ${m} min pour retenter ta chance.`, ''); }
 }
 
 /* ---------- sons du jeu (générés, pas de fichier) ---------- */
@@ -324,6 +381,7 @@ function endWin(again) {
   $('eT').textContent = 'Gagné !'; $('eP').textContent = again ? 'Tu as déjà trouvé les 8 titres.' : `Les 8 titres trouvés, avec ${lives} vie${lives > 1 ? 's' : ''} en réserve.`;
   $('eS').textContent = 'Ton cadeau arrive ici très bientôt.';
   end(TEST && !again);
+  const g = $('eGo'); g.textContent = 'Ouvrir le drive'; g.href = '#'; g.onclick = e => { e.preventDefault(); gift(); };
 }
 function end(replay) {
   $('app').classList.remove('playing', 'loading', 'spin'); document.body.className = '';
@@ -331,6 +389,67 @@ function end(replay) {
   const g = $('eGo'); if (replay) { g.textContent = 'Rejouer (test)'; g.href = '#'; g.onclick = e => { e.preventDefault(); start(); }; }
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+
+/* ---------- la récompense ----------
+   TRACKS : à remplacer par la vraie tracklist du projet. En attendant, les titres sont des exemples
+   et chaque titre joue un des extraits de démonstration (dossier demo/). */
+const TRACKS = ['Kapès', 'Set Sèpan', 'Jorja', 'Gecko', 'Titre 5', 'Titre 6', 'Titre 7', 'Titre 8', 'Titre 9', 'Titre 10', 'Titre 11', 'Titre 12', 'Titre 13'];
+const SRC = i => `demo/${'abc'[i % 3]}.mp3`;
+const DRIVE = 10 * 60e3, MAXP = 2;
+let gT = 0, hov = -1, pick = -1;
+const gp = new Audio(); gp.preload = 'none';
+function gift() {
+  $('sMsg').classList.remove('on'); $('sIntro').classList.remove('on'); $('sEnd').classList.remove('on');
+  if (!mem.giftAt) { mem.giftAt = Date.now(); save(); stat('Jeu · drive ouvert'); }
+  mem.plays = mem.plays || [];
+  const code = (mem.giftAt.toString(36).slice(-4)).toUpperCase(), d = new Date(mem.giftAt);
+  const tag = `SENBYOZ · ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · #${code}`;
+  $('wm').innerHTML = Array(60).fill(`<span>${tag}</span>`).join('');
+  $('tlist').innerHTML = TRACKS.map((t, i) => `<li data-i="${i}"><em>${i + 1}</em>${esc(t)}<span class="pl"></span></li>`).join('');
+  drawQuota(); $('gift').classList.add('on');
+  clearInterval(gT); tickG(); gT = setInterval(tickG, 500);
+}
+function tickG() {
+  const left = DRIVE - (Date.now() - mem.giftAt);
+  if (left <= 0) { clearInterval(gT); gp.pause(); $('dead').classList.add('on'); $('clk').textContent = '0:00'; return; }
+  const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
+  $('clk').textContent = `${m}:${String(sec).padStart(2, '0')}`; $('clock').classList.toggle('low', left < 60000);
+}
+function drawQuota() {
+  const used = mem.plays.length;
+  document.querySelectorAll('#quota u').forEach((u, i) => u.classList.toggle('used', i < used));
+  $('quota').querySelector('span').textContent = used >= MAXP ? 'Tes 2 morceaux sont choisis' : `${MAXP - used} morceau${MAXP - used > 1 ? 'x' : ''} à écouter en entier`;
+  document.querySelectorAll('#tlist li').forEach(li => { const i = +li.dataset.i, mine = mem.plays.includes(i); li.classList.toggle('mine', mine); li.classList.toggle('off', used >= MAXP && !mine); li.querySelector('.pl').textContent = mine ? '▶ à toi' : ''; });
+}
+/* doigt posé = tracklist nette ; on relâche sur un titre pour le choisir */
+const tl = $('tl');
+const under = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const li = el && el.closest && el.closest('#tlist li'); return li ? +li.dataset.i : -1; };
+const mark = i => { hov = i; document.querySelectorAll('#tlist li').forEach(li => li.classList.toggle('hov', +li.dataset.i === i)); };
+tl.addEventListener('pointerdown', e => { tl.setPointerCapture(e.pointerId); tl.classList.add('see'); mark(under(e)); });
+tl.addEventListener('pointermove', e => { if (tl.classList.contains('see')) mark(under(e)); });
+const lift = () => { if (!tl.classList.contains('see')) return; tl.classList.remove('see'); const i = hov; mark(-1); if (i >= 0) ask(i); };
+tl.addEventListener('pointerup', lift); tl.addEventListener('pointercancel', () => { tl.classList.remove('see'); mark(-1); });
+tl.addEventListener('contextmenu', e => e.preventDefault());
+const hide = () => { tl.classList.remove('see'); mark(-1); };
+addEventListener('blur', hide); document.addEventListener('visibilitychange', hide);
+function ask(i) {
+  const mine = mem.plays.includes(i);
+  if (!mine && mem.plays.length >= MAXP) return;
+  if (mine) return listen(i);
+  pick = i; $('shT').textContent = `Écouter « ${TRACKS[i]} » ? Il te restera ${MAXP - mem.plays.length - 1} choix.`; $('sheet').classList.add('on');
+}
+$('shNo').onclick = () => $('sheet').classList.remove('on');
+$('shYes').onclick = () => { $('sheet').classList.remove('on'); if (pick < 0) return; mem.plays.push(pick); save(); stat('Jeu · morceau choisi', { titre: TRACKS[pick] }); drawQuota(); listen(pick); };
+const ICO = { play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>' };
+function listen(i) {
+  gp.src = SRC(i); gp.play().catch(() => {});
+  $('ptT').textContent = TRACKS[i]; $('player').classList.add('on'); $('pp').innerHTML = ICO.pause;
+}
+$('pp').onclick = () => { if (gp.paused) { gp.play(); $('pp').innerHTML = ICO.pause; } else { gp.pause(); $('pp').innerHTML = ICO.play; } };
+gp.addEventListener('timeupdate', () => { $('ptB').style.width = (gp.currentTime / (gp.duration || 1) * 100) + '%'; });
+gp.addEventListener('ended', () => { $('pp').innerHTML = ICO.play; });
+if (window.__gift || (TEST && /[?&]gift=1/.test(location.search))) gift();
 
 /* ---------- particules et confettis ---------- */
 const cv = $('fx'), cx = cv.getContext('2d'); let parts = [], fxRaf = 0;
