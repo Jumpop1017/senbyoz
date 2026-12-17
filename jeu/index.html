@@ -15,8 +15,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--blue:#3aa6d4;--red:#e0313a;--green:#3fd68a;--ink:#f4f6fb;--mute:#8a8f98}
 html,body{margin:0;height:100%;background:#080808;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
-body{display:flex;justify-content:center}
-.app{position:relative;width:100%;max-width:520px;height:100svh;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 18px)}
+body{display:flex;justify-content:center;position:fixed;inset:0}
+.app{position:relative;overflow:hidden;width:100%;max-width:520px;height:100vh;height:100svh;height:100dvh;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + clamp(10px,2.4svh,22px))}
 .glow{position:fixed;inset:-20%;pointer-events:none;background:radial-gradient(40% 30% at 50% 42%,rgba(58,166,212,.16),transparent 70%);transition:background .6s}
 body.ok .glow{background:radial-gradient(45% 34% at 50% 42%,rgba(63,214,138,.28),transparent 70%)}
 body.ko .glow{background:radial-gradient(45% 34% at 50% 42%,rgba(224,49,58,.3),transparent 70%)}
@@ -24,7 +24,7 @@ body.ko .glow{background:radial-gradient(45% 34% at 50% 42%,rgba(224,49,58,.3),t
 .back svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- haut : temps, vies, manche ---------- */
-.top{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-top:44px;opacity:0;transform:translateY(-20px);transition:opacity .5s,transform .7s cubic-bezier(.2,1.4,.4,1)}
+.top{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-top:clamp(40px,6svh,52px);flex:none;opacity:0;transform:translateY(-20px);transition:opacity .5s,transform .7s cubic-bezier(.2,1.4,.4,1)}
 .playing .top{opacity:1;transform:none}
 .tbar{flex:1;max-width:260px}
 .track{height:22px;border-radius:12px;border:3px solid var(--blue);padding:3px;box-shadow:0 0 14px rgba(58,166,212,.35)}
@@ -42,12 +42,14 @@ body.ko .glow{background:radial-gradient(45% 34% at 50% 42%,rgba(224,49,58,.3),t
 .count span.flip{animation:flip .5s cubic-bezier(.2,1.4,.4,1)}
 @keyframes flip{from{transform:rotateX(-90deg);opacity:0}to{transform:none;opacity:1}}
 
-h1{font-weight:500;font-size:clamp(26px,8.4vw,38px);margin:clamp(18px,4svh,40px) 0 0;letter-spacing:-.01em;text-align:center;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+h1{font-weight:500;font-size:clamp(22px,min(8.4vw,4.4svh),38px);margin:clamp(8px,2.6svh,36px) 0 0;flex:none;letter-spacing:-.01em;text-align:center;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
 h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes bump{40%{transform:scale(1.08)}}
 
 /* ---------- vinyle ---------- */
-.disc{position:relative;width:min(70vw,38svh,330px);aspect-ratio:1;margin:clamp(14px,3svh,30px) 0;flex:none}
+.stage{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;container-type:size;padding:clamp(6px,1.6svh,18px) 0}
+.disc{position:relative;height:min(100%,330px);max-width:100%;aspect-ratio:1;flex:none}
+@supports (height:1cqh){.disc{height:min(100cqh,100cqw,330px)}}
 .disc img{width:100%;height:100%;display:block;border-radius:50%;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6));will-change:transform}
 @keyframes spin{to{transform:rotate(360deg)}}
 .disc::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(closest-side,rgba(58,166,212,.0) 70%,rgba(58,166,212,.35) 85%,transparent);opacity:0;transition:opacity .4s}
@@ -64,7 +66,7 @@ h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 .wait i{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin .8s linear infinite}
 
 /* ---------- pastille réponse ---------- */
-.pill{width:min(100%,400px);min-height:62px;border-radius:34px;border:3px solid var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 18px;text-align:center;transition:border-color .3s,box-shadow .3s,background .3s}
+.pill{flex:none;width:min(100%,400px);min-height:clamp(50px,7.2svh,62px);border-radius:34px;border:3px solid var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 18px;text-align:center;transition:border-color .3s,box-shadow .3s,background .3s}
 .pill .eq{display:flex;gap:4px;align-items:flex-end;height:20px}
 .pill .eq u{width:4px;border-radius:2px;background:var(--blue);height:30%;animation:eq .6s ease-in-out infinite alternate}
 .pill .eq u:nth-child(2){animation-delay:.15s}.pill .eq u:nth-child(3){animation-delay:.3s}.pill .eq u:nth-child(4){animation-delay:.45s}.pill .eq u:nth-child(5){animation-delay:.1s}
@@ -77,8 +79,8 @@ h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ---------- réponses ---------- */
-.opts{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:clamp(16px,3.4svh,34px)}
-.opt{all:unset;cursor:pointer;min-height:62px;border-radius:32px;border:3px solid var(--blue);background:#000;display:flex;align-items:center;justify-content:center;padding:8px 14px;text-align:center;font-size:15px;font-weight:500;line-height:1.2;
+.opts{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.6svh,14px);margin-top:clamp(10px,2.4svh,30px)}
+.opt{all:unset;cursor:pointer;min-height:clamp(50px,7.2svh,62px);border-radius:32px;border:3px solid var(--blue);background:#000;display:flex;align-items:center;justify-content:center;padding:8px 14px;text-align:center;font-size:15px;font-weight:500;line-height:1.2;
   overflow:hidden;opacity:0;transform:translateY(30px) scale(.9);transition:transform .25s,border-color .25s,background .25s,box-shadow .25s,opacity .25s}
 .opt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .opt.show{animation:optIn .55s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i) * 70ms)}
@@ -99,7 +101,7 @@ h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 .screen h2{font-size:clamp(34px,11vw,52px);font-weight:700;margin:0 0 6px;letter-spacing:-.02em}
 .screen p{color:#c9ccd3;font-size:16px;line-height:1.45;margin:6px 0;max-width:320px}
 .screen small{color:var(--mute);font-size:13px}
-.screen .mini{width:120px;margin-bottom:18px;border-radius:50%;animation:spin 6s linear infinite}
+.screen .mini{width:clamp(70px,15svh,120px);margin-bottom:18px;border-radius:50%;animation:spin 6s linear infinite}
 .screen.on > *{animation:rise .6s cubic-bezier(.2,1.4,.4,1) both}
 .screen.on > *:nth-child(2){animation-delay:.08s}.screen.on > *:nth-child(3){animation-delay:.16s}.screen.on > *:nth-child(4){animation-delay:.24s}.screen.on > *:nth-child(5){animation-delay:.32s}
 .rules{display:flex;gap:10px;margin:14px 0 22px}
@@ -116,7 +118,7 @@ h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
 
 /* ---------- récompense : le « drive » (10 min, 2 morceaux, tracklist visible seulement doigt posé) ---------- */
-.gift{position:absolute;inset:0;z-index:9;background:#0b0b0b;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);opacity:0;pointer-events:none;transform:translateY(40px);transition:opacity .45s,transform .6s cubic-bezier(.2,1.2,.3,1)}
+.gift{position:absolute;inset:0;z-index:9;overflow:hidden;background:#0b0b0b;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);opacity:0;pointer-events:none;transform:translateY(40px);transition:opacity .45s,transform .6s cubic-bezier(.2,1.2,.3,1)}
 .gift.on{opacity:1;pointer-events:auto;transform:none}
 .gh{display:flex;align-items:center;gap:12px;padding:6px 4px 14px;border-bottom:1px solid #1f1f1f}
 .gh i{width:46px;height:46px;border-radius:12px;background:#1d1d1d;display:grid;place-items:center;flex:none}
@@ -130,7 +132,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .quota u{width:12px;height:12px;border-radius:50%;border:2px solid var(--blue);text-decoration:none;transition:background .3s}
 .quota u.used{background:var(--blue)}
 .hint{margin:2px 4px 10px;color:var(--mute);font-size:12.5px}
-.tl{position:relative;flex:1;overflow:hidden;border-radius:16px;background:#111;border:1px solid #1f1f1f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tl{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:16px;background:#111;border:1px solid #1f1f1f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tl ol{list-style:none;margin:0;padding:6px 0;overflow-y:auto;max-height:100%}
 .tl li{display:flex;align-items:center;gap:12px;padding:11px 16px;font-size:15.5px;border-bottom:1px solid #191919;transition:background .15s,opacity .3s;cursor:pointer}
 .tl li:active{background:rgba(58,166,212,.18)}
@@ -158,7 +160,9 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .dead.on{display:flex;animation:rise .5s ease both}
 .dead b{font-size:26px;margin:14px 0 6px}
 .dead p{color:#c9ccd3;margin:0}
-@media (max-height:700px){.top{margin-top:38px}.opt,.pill{min-height:54px}.opts{gap:10px}}
+@media (max-height:700px){.tl li{padding:8px 16px;font-size:14.5px}.gh i{width:40px;height:40px}}
+@media (max-height:600px){.tl li{padding:5px 14px;font-size:13.5px}.gh{padding-bottom:8px}.quota{margin-top:8px}.hint{margin-bottom:6px}}
+@media (max-height:600px){.opt{font-size:14px;padding:6px 10px}.pill b{font-size:15px}.track{height:18px}.count{height:38px;font-size:20px;min-width:70px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
@@ -171,7 +175,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <div class="count" id="count"><span>1/8</span></div>
   </div>
   <h1 id="h1">Trouve le bon titre</h1>
-  <div class="disc" id="disc"><img src="vinyle.webp" alt=""><div class="wait"><i></i></div></div>
+  <div class="stage"><div class="disc" id="disc"><img src="vinyle.webp" alt=""><div class="wait"><i></i></div></div></div>
   <div class="pill" id="pill"><span class="eq"><u></u><u></u><u></u><u></u><u></u></span></div>
   <div class="opts" id="opts"></div>
 
@@ -424,10 +428,10 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 
 /* ---------- la récompense ----------
-   TRACKS : la tracklist du projet (titres seuls). Les sons sont encore des extraits de démonstration (dossier demo/). */
+   TRACKS : la tracklist du projet (titres seuls), dans l'ordre des fichiers du dossier sons/. */
 const TRACKS = ["2''13", "Tout est une question d'image", 'Senbyoz (Quincy Promes)', 'Madame', 'Pé ni yonn', 'Kapès', 'Set sèpan', 'Gecko', 'Kémaëlle', 'Jorja', 'Belle x3', 'Faz', '3F'];
-/* sons de démonstration : Kapès, Set sèpan et Jorja jouent leur extrait du site, les autres un extrait au hasard */
-const SRC = i => `demo/${({ 5: 'a', 6: 'b', 9: 'c' })[i] || 'abc'[i % 3]}.mp3`;
+/* la première minute de chaque morceau (coupée avec un fondu de fin) : sons/01.mp3 … sons/13.mp3 */
+const SRC = i => `sons/${String(i + 1).padStart(2, '0')}.mp3`;
 const DRIVE = 10 * 60e3, MAXP = 2, LISTEN = 60;   /* chaque morceau gagné s'écoute 1 minute */
 let gT = 0, hov = -1, pick = -1;
 const gp = new Audio(); gp.preload = 'none';
