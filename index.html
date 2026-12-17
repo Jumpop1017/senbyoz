@@ -20,14 +20,21 @@ try {
   if (m) history.replaceState(null, '', location.pathname);
   /* appareil déjà connecté au tableau de bord admin : jamais compté, même si le navigateur a effacé l'exclusion */
   if (localStorage.getItem('senbyozAdminDevice') || localStorage.getItem('senbyozAdminKey')) localStorage.setItem('umami.disabled', '1');
+  /* lien de test complet (?test=1) : aucune statistique, rien n'apparaît dans le tableau de bord */
+  window.senbyozTest = q.get('test') === '1';
 } catch (e) {}
+if (!window.senbyozTest) {
+  var us = document.createElement('script'); us.defer = true; us.src = 'https://cloud.umami.is/script.js';
+  us.setAttribute('data-website-id', '2b5ebf63-ce15-46eb-8e41-7d74f40f3904'); us.setAttribute('data-domains', 'senbyoz.fr,www.senbyoz.fr'); us.setAttribute('data-auto-track', 'false');
+  document.head.appendChild(us);
+}
 </script>
-<script defer src="https://cloud.umami.is/script.js" data-website-id="2b5ebf63-ce15-46eb-8e41-7d74f40f3904" data-domains="senbyoz.fr,www.senbyoz.fr" data-auto-track="false"></script>
 <script>
 /* La visite n'est comptée que pour une vraie personne : un geste (toucher, clic, défilement, clavier)
    ou 6 s passées sur la page affichée. Les robots (aperçus de liens, scanners lancés depuis des
    centres de données) repartent avant et ne faussent plus les visiteurs ni leur provenance. */
 window.senbyozPV = new Promise(done => {
+  if (window.senbyozTest) return;   /* test : jamais compté */
   const ua = navigator.userAgent || '';
   if (navigator.webdriver || /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|lighthouse|pingdom|monitor/i.test(ua)) return;
   const EV = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'];

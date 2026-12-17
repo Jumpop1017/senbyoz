@@ -207,7 +207,7 @@ const ROUNDS = 8, LIVES = 3, TIME = 10000, SNIP = 5000, PAUSE = 2800, COOLDOWN =
 const TEST = /[?&]test=1/.test(location.search);
 const $ = id => document.getElementById(id);
 const ua = navigator.userAgent || '', robot = navigator.webdriver || /bot|crawl|spider|headless|preview/i.test(ua);
-if (TEST) document.body.insertAdjacentHTML('beforeend', '<span class="testtag">TEST</span>');
+if (TEST) { document.body.insertAdjacentHTML('beforeend', '<span class="testtag">TEST</span>'); addEventListener('DOMContentLoaded', () => document.querySelectorAll('a[href="/"]').forEach(a => a.href = '/?test=1&suite=1')); document.querySelectorAll('a[href="/"]').forEach(a => a.href = '/?test=1&suite=1'); }
 
 /* ---------- mémoire de l'appareil (rien n'est gardé en test) ---------- */
 const KEY = 'senbyozJeu';
@@ -422,6 +422,7 @@ function endLose() {
   end(TEST);
 }
 function endWin(again) {
+  if (TEST) try { sessionStorage.setItem('senbyozTestWin', '1'); } catch (_) {}
   if (!again) { sfx.win(); stat('Jeu · gagné', { vies: lives }); mem.won = Date.now(); save(); confetti(); }
   $('eT').textContent = 'Gagné !'; $('eP').textContent = again ? 'Tu as déjà trouvé les 8 titres.' : `Les 8 titres trouvés, avec ${lives} vie${lives > 1 ? 's' : ''} en réserve.`;
   $('eS').textContent = 'Ton cadeau arrive ici très bientôt.';

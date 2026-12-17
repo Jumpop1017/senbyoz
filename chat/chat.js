@@ -6,7 +6,10 @@
   var FIN = Date.parse('2026-12-22T23:59:59-04:00');
   var q = location.search;
 
-  var MAX = 5, BASE = '/chat/', DELAI = /[?&]chat=1/.test(q) ? 800 : 5000;
+  /* ?test=1 : parcours de test complet (notif → conversation → drive → jeu → récompense),
+     toujours neuf, rien n'est compté ni gardé à la place des vraies données */
+  var TEST = /[?&]test=1/.test(q);
+  var MAX = 5, BASE = '/chat/', DELAI = (TEST || /[?&]chat=1/.test(q)) ? 800 : 5000;
   var ua = navigator.userAgent || '';
   var robot = navigator.webdriver || /bot|crawl|spider|headless|preview|lighthouse/i.test(ua);
 
@@ -21,6 +24,7 @@
     document.head.appendChild(s);
   }
   function track(name, data) {
+    if (TEST) return;
     if (robot) return;
     ensureUmami();
     var start = function () {
@@ -34,13 +38,14 @@
   }
 
   /* ---------- mémoire de l'appareil : messages déjà envoyés ---------- */
-  var KEY = 'senbyozChat';
+  var KEY = TEST ? 'senbyozChatTest' : 'senbyozChat';
+  if (TEST && !/[?&]suite=1/.test(q)) try { localStorage.removeItem(KEY); sessionStorage.removeItem('senbyozTestWin'); } catch (_) {}
   function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.sent = Array.isArray(o.sent) ? o.sent : []; return o; } catch (_) { return { sent: [] }; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} }
   var mem = load();
   try { if (history.state && history.state.sbzChat) history.replaceState(null, ''); } catch (_) {}
   /* après le 22/12 : plus de notification, mais ceux qui ont ouvert la conversation gardent l'icône */
-  var ended = Date.now() > FIN && !/[?&]chat=1/.test(q);
+  var ended = Date.now() > FIN && !/[?&]chat=1/.test(q) && !TEST;
   if (ended && !mem.opened) return;
 
   /* ---------- styles ---------- */
@@ -249,8 +254,8 @@
     if (prevLast) prevLast.classList.remove('last');
     return add('<div class="row last g-' + img.replace(/\W/g, '') + '"><img class="av" src="' + BASE + img + '" alt=""><div class="bb">' + html + '</div></div>');
   }
-  var LIEN = '<a class="lk" href="/sablier/?drive=1" data-drive>drive.senbyoz.fr/mixtape-13</a>' +
-    '<a class="card" href="/sablier/?drive=1" data-drive><i>' + ICON.folder + '</i><span><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé · 13 fichiers</small></span></a>';
+  var LIEN = '<a class="lk" href="/sablier/?drive=1' + (TEST ? '&test=1' : '') + '" data-drive>drive.senbyoz.fr/mixtape-13</a>' +
+    '<a class="card" href="/sablier/?drive=1' + (TEST ? '&test=1' : '') + '" data-drive><i>' + ICON.folder + '</i><span><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé · 13 fichiers</small></span></a>';
   async function script() {
     busy = true;
     add('<div class="tm">' + quand(mem.ts) + '</div>');
@@ -290,7 +295,7 @@
   }
   /* après une victoire au blind test : Maarcolme revient dans la conversation */
   var M2 = 'Oh j’ai regardé mais y’a que 2 sons qui jouent frr';
-  function gagne() { try { return !!JSON.parse(localStorage.getItem('senbyozJeu') || '{}').won; } catch (_) { return false; } }
+  function gagne() { if (TEST) { try { return sessionStorage.getItem('senbyozTestWin') === '1'; } catch (_) { return false; } } try { return !!JSON.parse(localStorage.getItem('senbyozJeu') || '{}').won; } catch (_) { return false; } }
   function maar2(t) {
     if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
     lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp', M2, true);
