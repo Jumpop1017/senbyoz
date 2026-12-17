@@ -5,7 +5,6 @@
   if (window.__senbyozChat) return; window.__senbyozChat = 1;
   var FIN = Date.parse('2026-12-22T23:59:59-04:00');
   var q = location.search;
-  if (Date.now() > FIN && !/[?&]chat=1/.test(q)) return;
 
   var MAX = 5, BASE = '/chat/', DELAI = /[?&]chat=1/.test(q) ? 800 : 5000;
   var ua = navigator.userAgent || '';
@@ -39,6 +38,9 @@
   function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.sent = Array.isArray(o.sent) ? o.sent : []; return o; } catch (_) { return { sent: [] }; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} }
   var mem = load();
+  /* après le 22/12 : plus de notification, mais ceux qui ont ouvert la conversation gardent l'icône */
+  var ended = Date.now() > FIN && !/[?&]chat=1/.test(q);
+  if (ended && !mem.opened) return;
 
   /* ---------- styles ---------- */
   var css = '' +
@@ -107,6 +109,16 @@
   '@keyframes sbzWig{0%{transform:scale(.6) rotate(-12deg)}100%{transform:none}}' +
   '@keyframes sbzIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}' +
   '@keyframes sbzDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}' +
+  '.sbzC .ls.nof *{animation:none!important;transition:none!important}' +
+  '.sbzI{all:unset;cursor:pointer;position:absolute;z-index:30;top:100%;right:max(8px,env(safe-area-inset-right,0px));width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;-webkit-tap-highlight-color:transparent;animation:sbzIcon .8s cubic-bezier(.2,1.4,.4,1) both;transition:transform .2s}' +
+  '.sbzI:active{transform:scale(.9)}' +
+  '.sbzI .o{position:relative;width:50px;height:50px;border-radius:50%;padding:2px;background:conic-gradient(from 200deg,#5b51f8,#3c7bf6,#8f86ff,#5b51f8);box-shadow:0 0 14px rgba(92,110,246,.45)}' +
+  '.sbzI img{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #000;background:#000}' +
+  '.sbzI i{position:absolute;right:-3px;bottom:-3px;width:21px;height:21px;border-radius:50%;background:#3c5bf6;border:2px solid #000;display:grid;place-items:center}' +
+  '.sbzI i svg{width:12px;height:12px}' +
+  '.sbzI .l{font:600 10px/1.2 -apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}' +
+  '@media (min-width:900px){.sbzI{position:fixed;top:24px;right:28px;width:76px}.sbzI .o{width:60px;height:60px}.sbzI .l{font-size:11px}}' +
+  '@keyframes sbzIcon{0%{opacity:0;transform:scale(.3) rotate(-20deg)}100%{opacity:1;transform:none}}' +
   '@media (prefers-reduced-motion:reduce){.sbzN,.sbzC,.sbzC *{animation:none!important;transition:none!important}}';
 
   var ICON = {
@@ -115,10 +127,18 @@
     photo: '<svg class="ic" viewBox="0 0 26 26" fill="#fff"><path d="M9.2 4.5h7.6l1.6 2.6h3.1A2.5 2.5 0 0 1 24 9.6v10.4a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 2 20V9.6a2.5 2.5 0 0 1 2.5-2.5h3.1z"/><circle cx="13" cy="14.6" r="4.6" fill="#262626"/><circle cx="13" cy="14.6" r="3" fill="#fff"/></svg>',
     mic: '<svg class="ic" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="9.5" y="3" width="7" height="13" rx="3.5"/><path d="M5.5 12.5a7.5 7.5 0 0 0 15 0M13 20v3.5M9.5 23.5h7"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    bulle: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3.5c-4.9 0-8.8 3.5-8.8 7.9 0 2.4 1.2 4.6 3.1 6.1l-.6 3.4 3.5-1.9c.9.2 1.8.3 2.8.3 4.9 0 8.8-3.5 8.8-7.9S16.9 3.5 12 3.5z"/></svg>',
     folder: '<svg viewBox="0 0 24 24" fill="#f6c845"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.2h7A2.5 2.5 0 0 1 21 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>'
   };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var heure = function () { var d = new Date(); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  /* heure façon messagerie : « 9:05 », « Hier 9:05 », « 15 déc. 9:05 » */
+  var quand = function (t) {
+    var d = new Date(t), n = new Date(), h = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    var j0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+    if (t >= j0) return h; if (t >= j0 - 864e5) return 'Hier ' + h;
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h;
+  };
+  var ECART = 15 * 60e3, lastT = 0;
 
   var style, notif, chat, veil, ls, played = false, busy = false, hideT = 0;
 
@@ -155,14 +175,16 @@
 
   /* ---------- la conversation ---------- */
   var held = false;
-  function openChat() {
-    mount(); track('Notif · ouverte');
+  function openChat(via) {
+    mount(); track(via === 'icone' ? 'Groupe · rouvert' : 'Notif · ouverte');
+    var first = !mem.opened;
+    if (first) { mem.opened = mem.ts = Date.now(); save(mem); }
     if (!chat) build();
     held = !!(window.senbyozAudio && window.senbyozAudio.hold && window.senbyozAudio.hold());
     fit();
     chat.classList.remove('closing');
     requestAnimationFrame(function () { requestAnimationFrame(function () { chat.classList.add('on'); veil.classList.add('on'); }); });
-    if (!played) { played = true; setTimeout(script, 550); }
+    if (!played) { played = true; if (first) setTimeout(script, 550); else history(); }
   }
   function closeChat() {
     if (!chat) return;
@@ -171,6 +193,7 @@
     var inp = chat.querySelector('input'); if (inp) inp.blur();
     if (held && window.senbyozAudio && window.senbyozAudio.release) window.senbyozAudio.release();
     held = false;
+    showIcon();
   }
   function build() {
     chat = document.createElement('div');
@@ -223,19 +246,40 @@
     '<a class="card" href="/sablier/" data-drive><i>' + ICON.folder + '</i><span><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé · 13 fichiers</small></span></a>';
   async function script() {
     busy = true;
-    add('<div class="tm">' + heure() + '</div>');
+    add('<div class="tm">' + quand(mem.ts) + '</div>');
     add('<div class="nm">Saalva</div>');
     var stop = typing('Saalva', 'saalva.webp'); await wait(1500); await stop();
     msg('saalva.webp', 'Yo !! j’ai mis la mixtape sur le drive');
     stop = typing('Saalva', 'saalva.webp'); await wait(1600); await stop();
     msg('saalva.webp', 'Tiens, c’est ici 👇' + LIEN);
     await wait(1100);
-    add('<div class="tm">' + heure() + '</div>');
+    mem.tm = Date.now(); save(mem);
+    add('<div class="tm">' + quand(mem.tm) + '</div>');
     add('<div class="nm">Maarcolme</div>');
     stop = typing('Maarcolme', 'maarcolme.webp'); await wait(1500); await stop();
     msg('maarcolme.webp', 'Ok je regarde ça taleur');
-    if (mem.sent.length) { await wait(500); for (var i = 0; i < mem.sent.length; i++) { mine(mem.sent[i].m); await wait(140); } }
+    lastT = mem.tm; mem.done = 1; save(mem);
+    if (mem.sent.length) { await wait(500); for (var i = 0; i < mem.sent.length; i++) { mineT(mem.sent[i]); await wait(140); } }
     busy = false;
+  }
+  /* conversation déjà vue : tout est affiché d'un coup, avec les heures d'origine */
+  function history() {
+    ls.classList.add('nof');
+    var ts = mem.ts || mem.opened, tm = mem.tm || ts;
+    add('<div class="tm">' + quand(ts) + '</div>');
+    add('<div class="nm">Saalva</div>');
+    msg('saalva.webp', 'Yo !! j’ai mis la mixtape sur le drive');
+    msg('saalva.webp', 'Tiens, c’est ici 👇' + LIEN);
+    add('<div class="tm">' + quand(tm) + '</div>');
+    add('<div class="nm">Maarcolme</div>');
+    msg('maarcolme.webp', 'Ok je regarde ça taleur');
+    lastT = tm;
+    mem.sent.forEach(mineT);
+    requestAnimationFrame(function () { ls.scrollTop = ls.scrollHeight; setTimeout(function () { ls.classList.remove('nof'); }, 50); });
+  }
+  function mineT(m) {
+    if (m.t - lastT > ECART) add('<div class="tm">' + quand(m.t) + '</div>');
+    lastT = m.t; return mine(m.m);
   }
   chatClick();
   function chatClick() {
@@ -256,8 +300,8 @@
     var inp = chat.querySelector('input'); if (!inp) return;
     var txt = inp.value.replace(/\s+/g, ' ').trim().slice(0, 300);
     if (!txt || mem.sent.length >= MAX) return;
-    mem.sent.push({ m: txt, t: Date.now() }); save(mem);
-    if (!busy) mine(txt); else setTimeout(function wt() { if (busy) return setTimeout(wt, 400); mine(txt); }, 400);
+    var m = { m: txt, t: Date.now() }; mem.sent.push(m); save(mem);
+    if (!busy) mineT(m); else setTimeout(function wt() { if (busy) return setTimeout(wt, 400); mineT(m); }, 400);
     var sb = chat.querySelector('.snd'); sb.classList.remove('fly'); void sb.offsetWidth; sb.classList.add('fly');
     inp.value = ''; setTimeout(function () { chat.querySelector('.bar').classList.remove('typing'); }, 260);
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
@@ -266,6 +310,22 @@
   }
 
   /* ---------- départ : 5 s après l'ouverture de la page ---------- */
-  function go() { setTimeout(showNotif, DELAI); }
+  function go() {
+    if (mem.opened) { showIcon(); return; }
+    if (!ended) setTimeout(showNotif, DELAI);
+  }
+  /* ---------- icône de la conversation sur l'accueil, en face des stories ---------- */
+  var icon = null;
+  function showIcon() {
+    if (icon || !mem.opened) return;
+    var head = document.querySelector('header'); if (!head || !head.querySelector('h1 .logo')) return;   /* accueil seulement */
+    mount();
+    if (getComputedStyle(head).position === 'static') head.style.position = 'relative';
+    icon = document.createElement('button');
+    icon.className = 'sbzI'; icon.setAttribute('aria-label', 'Ouvrir la conversation Senbyoz projet');
+    icon.innerHTML = '<span class="o"><img src="' + BASE + 'projet.webp" alt=""><i>' + ICON.bulle + '</i></span><span class="l">Groupe</span>';
+    icon.addEventListener('click', function () { openChat('icone'); });
+    head.appendChild(icon);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
