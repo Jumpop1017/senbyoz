@@ -288,8 +288,8 @@
     msg('maarcolme.webp', 'Ok je regarde ça taleur');
     lastT = tm;
     /* messages du visiteur et 2e message de Maarcolme, dans l'ordre où ils sont arrivés */
-    var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 });
-    items.sort(function (a, b) { return a.t - b.t; }).forEach(function (m) { if (m.m2) maar2(m.t); else mineT(m); });
+    var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 }); if (mem.s3) items.push({ s3: 1, t: mem.s3 });
+    items.sort(function (a, b) { return a.t - b.t; }).forEach(function (m) { if (m.m2) maar2(m.t); else if (m.s3) saal3(m.t); else mineT(m); });
     requestAnimationFrame(function () { ls.scrollTop = ls.scrollHeight; setTimeout(function () { ls.classList.remove('nof'); }, 50); });
     setTimeout(relance, 700);
   }
@@ -300,13 +300,27 @@
     if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
     lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp', M2, true);
   }
+  var S3 = 'waaa toujou ni an bagay 😅';
+  function saal3(t) {
+    if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
+    lastT = t; add('<div class="nm">Saalva</div>'); return msg('saalva.webp', S3, true);
+  }
   async function relance() {
-    if (mem.m2 || !gagne() || busy) return;
-    busy = true; await wait(600);
-    var t = Date.now(); if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
-    add('<div class="nm">Maarcolme</div>');
-    var stop = typing('Maarcolme', 'maarcolme.webp'); await wait(1900); await stop();
-    mem.m2 = t; save(mem); lastT = t; msg('maarcolme.webp', M2, true);
+    if ((mem.m2 && mem.s3) || !gagne() || busy) return;
+    busy = true;
+    if (!mem.m2) {
+      await wait(600);
+      var t = Date.now(); if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
+      add('<div class="nm">Maarcolme</div>');
+      var stop = typing('Maarcolme', 'maarcolme.webp'); await wait(1900); await stop();
+      mem.m2 = t; save(mem); lastT = t; msg('maarcolme.webp', M2, true); badge();
+    }
+    if (!mem.s3) {   /* 2 s plus tard, Saalva répond */
+      await wait(2000);
+      add('<div class="nm">Saalva</div>');
+      var stop2 = typing('Saalva', 'saalva.webp'); await wait(1700); await stop2();
+      var t2 = Date.now(); mem.s3 = t2; save(mem); lastT = t2; msg('saalva.webp', S3, true);
+    }
     busy = false; badge();
   }
   function mineT(m) {
