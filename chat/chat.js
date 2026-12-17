@@ -39,7 +39,8 @@
 
   /* ---------- mémoire de l'appareil : messages déjà envoyés ---------- */
   var KEY = TEST ? 'senbyozChatTest' : 'senbyozChat';
-  if (TEST && !/[?&]suite=1/.test(q)) try { localStorage.removeItem(KEY); sessionStorage.removeItem('senbyozTestWin'); } catch (_) {}
+  var navBack = false; try { var ne = performance.getEntriesByType('navigation')[0]; navBack = !!(ne && ne.type === 'back_forward'); } catch (_) {}
+  if (TEST && !/[?&]suite=1/.test(q) && !navBack) try { localStorage.removeItem(KEY); sessionStorage.removeItem('senbyozTestWin'); } catch (_) {}
   function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); o.sent = Array.isArray(o.sent) ? o.sent : []; return o; } catch (_) { return { sent: [] }; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} }
   var mem = load();
@@ -358,9 +359,18 @@
 
   /* ---------- départ : 5 s après l'ouverture de la page ---------- */
   function go() {
-    if (mem.opened) { showIcon(); return; }
+    if (mem.opened) { showIcon(); retour(); return; }
     if (!ended) setTimeout(showNotif, DELAI);
   }
+  /* ---------- retour depuis le drive (geste retour ou bouton) : on retombe dans la conversation,
+     où Maarcolme puis Saalva écrivent ---------- */
+  function retour() {
+    var f = 0; try { f = +sessionStorage.getItem('senbyozFromJeu') || 0; } catch (_) {}
+    if (!f || Date.now() - f > 30 * 60e3 || !gagne() || (mem.m2 && mem.s3)) return;
+    try { sessionStorage.removeItem('senbyozFromJeu'); } catch (_) {}
+    if (chat && chat.classList.contains('on')) relance(); else setTimeout(function () { openChat('icone'); }, 350);
+  }
+  addEventListener('pageshow', function (e) { if (e.persisted && mem.opened) { showIcon(); badge(); retour(); } });
   /* ---------- icône de la conversation sur l'accueil, en face des stories ---------- */
   var icon = null;
   function badge() {

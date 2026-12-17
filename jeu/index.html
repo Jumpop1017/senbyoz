@@ -469,6 +469,7 @@ const gp = new Audio(); gp.preload = 'none';
 function gift() {
   $('sMsg').classList.remove('on'); $('sIntro').classList.remove('on'); $('sEnd').classList.remove('on');
   if (!mem.giftAt) { mem.giftAt = Date.now(); save(); stat('Jeu · drive ouvert'); }
+  try { sessionStorage.setItem('senbyozFromJeu', Date.now()); } catch (_) {}   /* au retour sur l'accueil, la conversation s'ouvre */
   mem.plays = mem.plays || [];
   $('tlist').innerHTML = TRACKS.map((t, i) => `<li data-i="${i}" style="animation-delay:${i * 35}ms"><em>${i + 1}</em>${esc(t)}<span class="pl"></span></li>`).join('');
   drawQuota(); $('gift').classList.add('on');
