@@ -617,7 +617,7 @@ const plural = (n, w) => `${fmt(n)} ${w}${Math.abs(n) > 1 ? 's' : ''}`;
 /* ---------- accès par code ----------
    Le lien de partage Umami n'est écrit nulle part en clair : il est chiffré (AES-GCM) avec une clé
    dérivée du code d'accès (PBKDF2, 600 000 tours). Sans le bon code, impossible de le retrouver. */
-const VAULT = { s: 'ovQeyBiw53s+RBJEXEwDOg==', i: 'OAOKTG4XR3fRjc8c', c: '7pfcrF9EDoP0gZCRJlKeby+DqxDCXXNcZyYe4fPjMPw=', n: 600000 };
+const VAULT = { s: '2Y3+f514G89Km/yxjWN9cw==', i: 'UqJpbrfTQgvxSLZH', c: 'WCGfTGvzoDwZNQg6gTDn49XUMPXcj0t0D1kqXVvKweQ=', n: 600000 };
 const b64 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));
 async function unlock(code) {
   const norm = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -629,7 +629,7 @@ async function unlock(code) {
 let shareId = '';
 try {
   localStorage.removeItem('senbyozAdmin');                 /* ancien lien (désactivé) */
-  shareId = localStorage.getItem('senbyozAdminKey') || sessionStorage.getItem('senbyozAdminKey') || '';
+  shareId = localStorage.getItem('senbyozPriveKey') || sessionStorage.getItem('senbyozPriveKey') || '';
 } catch (_) {}
 if (location.hash) history.replaceState(null, '', location.pathname);
 $('login').addEventListener('submit', async e => {
@@ -638,7 +638,7 @@ $('login').addEventListener('submit', async e => {
   $('go').textContent = 'Vérification…'; $('err').textContent = '';
   try {
     const id = await unlock(code);
-    try { ($('keep').checked ? localStorage : sessionStorage).setItem('senbyozAdminKey', id); } catch (_) {}
+    try { ($('keep').checked ? localStorage : sessionStorage).setItem('senbyozPriveKey', id); } catch (_) {}
     shareId = id; start();
   } catch (_) {
     await new Promise(r => setTimeout(r, 900));
@@ -648,7 +648,7 @@ $('login').addEventListener('submit', async e => {
 });
 $('code').addEventListener('input', () => { $('err').textContent = ''; });
 const lockOut = () => {
-  try { localStorage.removeItem('senbyozAdminKey'); sessionStorage.removeItem('senbyozAdminKey'); } catch (_) {}
+  try { localStorage.removeItem('senbyozPriveKey'); sessionStorage.removeItem('senbyozPriveKey'); } catch (_) {}
   location.reload();
 };
 $('lockBtn').addEventListener('click', lockOut);
@@ -1291,7 +1291,7 @@ async function beat() {
 }
 function fail(e) {
   if (String(e && e.message) === 'share') {
-    try { localStorage.removeItem('senbyozAdminKey'); sessionStorage.removeItem('senbyozAdminKey'); } catch (_) {}
+    try { localStorage.removeItem('senbyozPriveKey'); sessionStorage.removeItem('senbyozPriveKey'); } catch (_) {}
     gate('Accès expiré', "Ce code n'ouvre plus le tableau de bord. Demande un nouveau code."); shareId = ''; return;
   }
   setFresh('Connexion perdue · nouvel essai automatique…');
