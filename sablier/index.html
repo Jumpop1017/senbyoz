@@ -147,10 +147,10 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) draw(0.4); else requ
   const quand = new Date(OPEN).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   if (now < OPEN) return note('Calmé kow', `Le sablier s'ouvre ${quand}. Reviens à ce moment-là.`);
   if (now >= CLOSE) return note('Trop tard', 'Le jeu est terminé. Rendez-vous le 13 janvier.');
-  if (!mem.won && mem.lostAt && now - mem.lostAt < 3600e3) return note('Raté…', `Reviens dans ${Math.ceil((3600e3 - (now - mem.lostAt)) / 60000)} min pour retenter ta chance.`);
+  if (false && !mem.won && mem.lostAt) return note('Raté…', `Reviens dans ${Math.ceil((3600e3 - (now - mem.lostAt)) / 60000)} min pour retenter ta chance.`);
   location.replace('/jeu/');
 })();
 </script>
-<script defer src="/chat/chat.js?v=1797517408"></script>
+<script defer src="/chat/chat.js?v=1797856304"></script>
 </body>
 </html>

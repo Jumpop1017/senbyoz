@@ -3,7 +3,7 @@
    Le visiteur peut écrire 5 messages au maximum : ils arrivent dans le tableau de bord (événement « Message chat »). */
 (function () {
   if (window.__senbyozChat) return; window.__senbyozChat = 1;
-  var FIN = Date.parse('2026-12-22T23:59:59-04:00');
+  var FIN = Date.parse('2026-12-23T00:00:00-04:00');
   var q = location.search;
 
   /* ?test=1 : parcours de test complet (notif → conversation → drive → jeu → récompense),
