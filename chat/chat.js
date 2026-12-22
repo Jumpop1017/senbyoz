@@ -289,17 +289,17 @@
     msg('maarcolme.webp', 'Ok je regarde ça taleur');
     lastT = tm;
     /* messages du visiteur et 2e message de Maarcolme, dans l'ordre où ils sont arrivés */
-    var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 }); if (mem.s3) items.push({ s3: 1, t: mem.s3 });
-    items.sort(function (a, b) { return a.t - b.t; }).forEach(function (m) { if (m.m2) maar2(m.t); else if (m.s3) saal3(m.t); else mineT(m); });
+    var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 }); if (mem.s3) items.push({ s3: 1, t: mem.s3 }); if (mem.m4) items.push({ m4: 1, t: mem.m4 });
+    items.sort(function (a, b) { return a.t - b.t; }).forEach(function (m) { if (m.m2) maar2(m.t); else if (m.m4) maar2(m.t, M4); else if (m.s3) saal3(m.t); else mineT(m); });
     requestAnimationFrame(function () { ls.scrollTop = ls.scrollHeight; setTimeout(function () { ls.classList.remove('nof'); }, 50); });
     setTimeout(relance, 700);
   }
   /* après une victoire au blind test : Maarcolme revient dans la conversation */
-  var M2 = 'Oh j’ai regardé mais y’a que 2 sons qui jouent frr';
+  var M2 = 'Oh j’ai regardé mais y’a que 2 sons qui jouent frr', M4 = 'épi nou ka di kwa ?';
   function gagne() { if (TEST) { try { return sessionStorage.getItem('senbyozTestWin') === '1'; } catch (_) { return false; } } try { return !!JSON.parse(localStorage.getItem('senbyozJeu') || '{}').won; } catch (_) { return false; } }
-  function maar2(t) {
+  function maar2(t, txt) {
     if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
-    lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp', M2, true);
+    lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp', txt || M2, true);
   }
   var S3 = 'waaa toujou ni an bagay 😅';
   function saal3(t) {
@@ -307,7 +307,7 @@
     lastT = t; add('<div class="nm">Saalva</div>'); return msg('saalva.webp', S3, true);
   }
   async function relance() {
-    if ((mem.m2 && mem.s3) || !gagne() || busy) return;
+    if ((mem.m2 && mem.s3 && mem.m4) || !gagne() || busy) return;
     busy = true;
     if (!mem.m2) {
       await wait(600);
@@ -321,6 +321,13 @@
       add('<div class="nm">Saalva</div>');
       var stop2 = typing('Saalva', 'saalva.webp'); await wait(1700); await stop2();
       var t2 = Date.now(); mem.s3 = t2; save(mem); lastT = t2; msg('saalva.webp', S3, true);
+    }
+    if (!mem.m4) {   /* puis Maarcolme relance */
+      await wait(1500);
+      var t3 = Date.now(); if (t3 - lastT > ECART) add('<div class="tm">' + quand(t3) + '</div>');
+      add('<div class="nm">Maarcolme</div>');
+      var stop3 = typing('Maarcolme', 'maarcolme.webp'); await wait(1600); await stop3();
+      mem.m4 = t3 = Date.now(); save(mem); lastT = t3; msg('maarcolme.webp', M4, true);
     }
     busy = false; badge();
   }
@@ -366,7 +373,7 @@
      où Maarcolme puis Saalva écrivent ---------- */
   function retour() {
     var f = 0; try { f = +sessionStorage.getItem('senbyozFromJeu') || 0; } catch (_) {}
-    if (!f || Date.now() - f > 30 * 60e3 || !gagne() || (mem.m2 && mem.s3)) return;
+    if (!f || Date.now() - f > 30 * 60e3 || !gagne() || (mem.m2 && mem.s3 && mem.m4)) return;
     try { sessionStorage.removeItem('senbyozFromJeu'); } catch (_) {}
     if (chat && chat.classList.contains('on')) setTimeout(relance, 500); else setTimeout(function () { openChat('icone'); }, 350);
   }
@@ -377,7 +384,7 @@
   /* ---------- icône de la conversation sur l'accueil, en face des stories ---------- */
   var icon = null;
   function badge() {
-    if (!icon) return; var on = gagne() && !mem.m2, b = icon.querySelector('.nb');
+    if (!icon) return; var on = gagne() && !(mem.m2 && mem.m4), b = icon.querySelector('.nb');
     if (on && !b) icon.querySelector('.o').insertAdjacentHTML('beforeend', '<b class="nb">1</b>'); else if (!on && b) b.remove();
   }
   function showIcon() {
