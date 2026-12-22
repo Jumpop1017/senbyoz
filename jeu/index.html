@@ -101,6 +101,13 @@ h1.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 .screen h2{font-size:clamp(34px,11vw,52px);font-weight:700;margin:0 0 6px;letter-spacing:-.02em}
 .screen p{color:#c9ccd3;font-size:16px;line-height:1.45;margin:6px 0;max-width:320px}
 .screen small{color:var(--mute);font-size:13px}
+/* gagné du premier coup : trophée */
+.troph{display:flex;align-items:center;gap:14px;max-width:340px;margin:18px 0 14px;padding:14px 18px 14px 14px;border-radius:22px;text-align:left;background:#1b1608;border:1.5px solid #ffd34d;box-shadow:0 0 28px rgba(255,211,77,.28)}
+.troph[hidden]{display:none}
+.troph svg{width:54px;height:54px;flex:none;transform-origin:50% 90%;animation:trophy 1s .45s cubic-bezier(.2,1.7,.4,1) both}
+.troph strong{display:block;font-size:18px;line-height:1.2;color:#ffd34d}
+.troph span{display:block;margin-top:4px;font-size:14.5px;line-height:1.4;color:#f4f6fb}
+@keyframes trophy{0%{transform:scale(0) rotate(-25deg)}55%{transform:scale(1.18) rotate(9deg)}75%{transform:scale(.96) rotate(-5deg)}100%{transform:none}}
 .screen .mini{width:clamp(70px,15svh,120px);margin-bottom:18px;border-radius:50%;animation:spin 6s linear infinite}
 .screen.on > *{animation:rise .6s cubic-bezier(.2,1.4,.4,1) both}
 .screen.on > *:nth-child(2){animation-delay:.08s}.screen.on > *:nth-child(3){animation-delay:.16s}.screen.on > *:nth-child(4){animation-delay:.24s}.screen.on > *:nth-child(5){animation-delay:.32s}
@@ -189,7 +196,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <button class="go" id="play" disabled>Chargement…</button>
   </section>
   <section class="screen" id="sMsg"><img class="mini" src="vinyle.webp" alt=""><h2 id="mT"></h2><p id="mP"></p><small id="mS"></small></section>
-  <section class="screen" id="sEnd"><h2 id="eT"></h2><p id="eP"></p><small id="eS"></small><a class="go" id="eGo" href="/" style="margin-top:22px">Retour au site</a></section>
+  <section class="screen" id="sEnd"><h2 id="eT"></h2><p id="eP"></p><div class="troph" id="eF" hidden></div><small id="eS"></small><a class="go" id="eGo" href="/" style="margin-top:22px">Retour au site</a></section>
 </div>
 
   <section class="gift" id="gift" aria-label="Dossier MIXTAPE · SENBYOZ">
@@ -198,7 +205,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <div class="tl" id="tl"><ol id="tlist"></ol></div>
     <div class="player" id="player"><button id="pp" aria-label="Lecture / pause"></button><div class="pt"><b id="ptT"></b><div class="bar"><i id="ptB"></i></div><small id="ptL" style="color:var(--mute);font-size:11.5px">0 s / 60 s</small></div></div>
     <div class="toast" id="toast"></div>
-    <div class="dead" id="dead"><img class="mini" src="vinyle.webp" alt="" style="width:110px;border-radius:50%;opacity:.5"><b>Lien expiré</b><p>Le dossier n'est plus disponible.</p><a class="go" href="/" style="margin-top:22px">Retour au site</a></div>
+    <div class="dead" id="dead"><img class="mini" src="vinyle.webp" alt="" style="width:110px;border-radius:50%;opacity:.5"><b>Lien expiré</b><p>Le dossier n'est plus disponible.</p><div class="troph" id="dF" hidden></div><a class="go" href="/" style="margin-top:22px">Retour au site</a></div>
   </section>
 <canvas id="fx"></canvas>
 <script>
@@ -365,7 +372,7 @@ loadPool().then(p => {
 }).catch(() => { $('play').textContent = 'Réessaie plus tard'; });
 
 function start() {
-  unlock(); sfx.go(); stat('Jeu · partie lancée');
+  unlock(); sfx.go(); stat('Jeu · partie lancée'); mem.tries = (mem.tries || 0) + 1; save();
   rounds = makeRounds(POOL); n = 0; lives = LIVES;
   document.querySelectorAll('.life').forEach(l => l.className = 'life');
   $('sIntro').classList.remove('on'); $('sEnd').classList.remove('on');
@@ -435,10 +442,18 @@ function answer(i) {
     setTimeout(() => { n++; round(); }, 380);
   }, PAUSE);
 }
+/* PREMIER_COUP : part réelle des joueurs qui ont gagné dès leur première partie
+   (22 joueurs sur 97 le 22/12 à 13 h 40, d'après les statistiques). À mettre à jour à la main. */
+const PREMIER_COUP = 23;
+const duPremierCoup = () => !!mem.won && !mem.lostAt && (mem.tries || 1) <= 1;
+function trophee(id) {
+  const e = $(id); e.hidden = !duPremierCoup(); if (e.hidden) return;
+  e.innerHTML = `<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 11H6.5c0 8 3 12.5 9 13M35 11h6.5c0 8-3 12.5-9 13" stroke="#ffd34d" stroke-width="3" stroke-linecap="round"/><path d="M12 6h24v12c0 8-5 13.5-12 13.5S12 26 12 18z" fill="#ffd34d"/><path d="M17 10v8c0 4 1.6 7 4 8.8" stroke="#fff3c4" stroke-width="2.6" stroke-linecap="round"/><path d="M21.5 31h5v6h-5z" fill="#d9a520"/><rect x="14" y="36.5" width="20" height="6" rx="2" fill="#ffd34d"/></svg><div><strong>Waouh, du premier coup !</strong><span>Tu fais partie des ${PREMIER_COUP}&nbsp;% de joueurs qui ont réussi dès leur première partie.</span></div>`;
+}
 function endLose() {
   sfx.lose(); stat('Jeu · perdu', { manche: n + 1 });
   mem.lostAt = Date.now(); save();
-  $('eT').textContent = 'Perdu !'; $('eP').textContent = `Tu as tenu jusqu'au titre ${n + 1}/${ROUNDS}.`;
+  $('eF').hidden = true; $('eT').textContent = 'Perdu !'; $('eP').textContent = `Tu as tenu jusqu'au titre ${n + 1}/${ROUNDS}.`;
   $('eS').textContent = 'Tu peux retenter ta chance.';
   end(true);
 }
@@ -447,7 +462,7 @@ function endWin(again) {
   try { sessionStorage.setItem('senbyozFromJeu', Date.now()); } catch (_) {}
   if (!again) { sfx.win(); stat('Jeu · gagné', { vies: lives }); mem.won = Date.now(); save(); confetti(); }
   $('eT').textContent = 'Gagné !'; $('eP').textContent = again ? 'Tu as déjà trouvé les 8 titres.' : `Les 8 titres trouvés, avec ${lives} vie${lives > 1 ? 's' : ''} en réserve.`;
-  $('eS').textContent = 'Ton cadeau arrive ici très bientôt.';
+  $('eS').textContent = 'Ton cadeau t’attend dans le drive.'; trophee('eF');
   end(TEST && !again);
   const g = $('eGo'); g.textContent = 'Ouvrir le drive'; g.href = '#'; g.onclick = e => { e.preventDefault(); gift(); };
 }
@@ -478,7 +493,7 @@ function gift() {
 }
 function tickG() {
   const left = DRIVE - (Date.now() - mem.giftAt);
-  if (left <= 0) { clearInterval(gT); gp.pause(); $('dead').classList.add('on'); $('clk').textContent = '0:00'; return; }
+  if (left <= 0) { clearInterval(gT); gp.pause(); trophee('dF'); $('dead').classList.add('on'); $('clk').textContent = '0:00'; return; }
   const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
   $('clk').textContent = `${m}:${String(sec).padStart(2, '0')}`; $('clock').classList.toggle('low', left < 60000);
 }
