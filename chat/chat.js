@@ -269,8 +269,8 @@
     mem.tm = Date.now(); save(mem);
     add('<div class="tm">' + quand(mem.tm) + '</div>');
     add('<div class="nm">Maarcolme</div>');
-    stop = typing('Maarcolme', 'maarcolme.webp'); await wait(1500); await stop();
-    msg('maarcolme.webp', 'Ok je regarde ça taleur');
+    stop = typing('Maarcolme', 'maarcolme.webp?v=1797929072'); await wait(1500); await stop();
+    msg('maarcolme.webp?v=1797929072', 'Ok je regarde ça taleur');
     lastT = mem.tm; mem.done = 1; save(mem);
     if (mem.sent.length) { await wait(500); for (var i = 0; i < mem.sent.length; i++) { mineT(mem.sent[i]); await wait(140); } }
     busy = false;
@@ -286,7 +286,7 @@
     msg('saalva.webp', 'Tiens, c’est ici 👇' + LIEN);
     add('<div class="tm">' + quand(tm) + '</div>');
     add('<div class="nm">Maarcolme</div>');
-    msg('maarcolme.webp', 'Ok je regarde ça taleur');
+    msg('maarcolme.webp?v=1797929072', 'Ok je regarde ça taleur');
     lastT = tm;
     /* messages du visiteur et 2e message de Maarcolme, dans l'ordre où ils sont arrivés */
     var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 }); if (mem.s3) items.push({ s3: 1, t: mem.s3 }); if (mem.m4) items.push({ m4: 1, t: mem.m4 });
@@ -299,7 +299,7 @@
   function gagne() { if (TEST) { try { return sessionStorage.getItem('senbyozTestWin') === '1'; } catch (_) { return false; } } try { return !!JSON.parse(localStorage.getItem('senbyozJeu') || '{}').won; } catch (_) { return false; } }
   function maar2(t, txt) {
     if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
-    lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp', txt || M2, true);
+    lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp?v=1797929072', txt || M2, true);
   }
   var S3 = 'waaa toujou ni an bagay 😅';
   function saal3(t) {
@@ -313,8 +313,8 @@
       await wait(600);
       var t = Date.now(); if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
       add('<div class="nm">Maarcolme</div>');
-      var stop = typing('Maarcolme', 'maarcolme.webp'); await wait(1900); await stop();
-      mem.m2 = t; save(mem); lastT = t; msg('maarcolme.webp', M2, true); badge();
+      var stop = typing('Maarcolme', 'maarcolme.webp?v=1797929072'); await wait(1900); await stop();
+      mem.m2 = t; save(mem); lastT = t; msg('maarcolme.webp?v=1797929072', M2, true); badge();
     }
     if (!mem.s3) {   /* 2 s plus tard, Saalva répond */
       await wait(2000);
@@ -326,8 +326,8 @@
       await wait(1500);
       var t3 = Date.now(); if (t3 - lastT > ECART) add('<div class="tm">' + quand(t3) + '</div>');
       add('<div class="nm">Maarcolme</div>');
-      var stop3 = typing('Maarcolme', 'maarcolme.webp'); await wait(1600); await stop3();
-      mem.m4 = t3 = Date.now(); save(mem); lastT = t3; msg('maarcolme.webp', M4, true);
+      var stop3 = typing('Maarcolme', 'maarcolme.webp?v=1797929072'); await wait(1600); await stop3();
+      mem.m4 = t3 = Date.now(); save(mem); lastT = t3; msg('maarcolme.webp?v=1797929072', M4, true);
     }
     busy = false; badge();
   }
