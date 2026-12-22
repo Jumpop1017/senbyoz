@@ -364,6 +364,9 @@ button{-webkit-tap-highlight-color:transparent}
 .jr b{text-align:right;font-weight:600}
 .jw{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #1d1d1d;font-size:13px}
 .jw:first-of-type{border-top:0}
+.jw b{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.jw em{font-style:normal;font-size:11px;font-weight:600;line-height:1;padding:4px 8px;border-radius:20px;background:var(--yellow);color:#000;white-space:nowrap}
+.jw span{flex:none}
 .jw span{color:var(--mute);font-size:12px;text-align:right}
 </style>
 </head>
@@ -897,7 +900,7 @@ function drawJeu(list, man, tit) {
   box.innerHTML = `<div class="gs">${tile('Joueurs', fmt(pl.length))}${tile('Gagnants', fmt(win.length))}${tile('Ont gagné', Math.round(win.length / pl.length * 100) + ' %')}${tile('Parties lancées', fmt(n['Jeu · partie lancée']))}${tile('Parties perdues', fmt(n['Jeu · perdu']))}${tile('Drives ouverts', fmt(n['Jeu · drive ouvert']))}</div>
     <div class="jb"><h3>Où ils perdent</h3>${man.length ? bars([3, 4, 5, 6, 7, 8].map(k => [`Titre ${k} / 8`, mm[k] || 0])) : '<p>Aucune partie perdue.</p>'}</div>
     <div class="jb"><h3>Titres écoutés dans le drive</h3>${bars(tit.map(r => [String(r.value), +r.total]).sort((a, b) => b[1] - a[1]), 'Aucun titre écouté.')}</div>
-    <div class="jb"><h3>Les gagnants</h3>${win.length ? win.map(j => `<div class="jw"><b>${esc(j.city || paysNom(j.country))}</b><span>${j.tries <= 1 ? '1er essai' : j.tries + ' essais'} · ${ilya(j.won)}</span></div>`).join('') + `<p>${first} ${first > 1 ? 'ont' : 'a'} gagné du premier coup.</p>` : '<p>Personne n’a encore gagné.</p>'}
+    <div class="jb"><h3>Les gagnants</h3>${win.length ? win.map(j => `<div class="jw"><b>${esc(j.city || paysNom(j.country))}${j.tries <= 1 ? '<em>Du premier coup</em>' : ''}</b><span>${j.tries <= 1 ? '1 partie' : j.tries + ' parties'} · ${ilya(j.won)}</span></div>`).join('') + `<p>${first} ${first > 1 ? 'ont' : 'a'} gagné du premier coup.</p>` : '<p>Personne n’a encore gagné.</p>'}
     <p>Un joueur correspond à un téléphone sur une même connexion. Si quelqu’un passe de la 4G au wifi, il peut compter deux fois. La ville est approximative.</p></div>`;
   box.scrollTop = y;
 }
