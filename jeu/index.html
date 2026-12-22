@@ -442,9 +442,12 @@ function answer(i) {
     setTimeout(() => { n++; round(); }, 380);
   }, PAUSE);
 }
-/* PREMIER_COUP : part réelle des joueurs qui ont gagné dès leur première partie
-   (22 joueurs sur 97 le 22/12 à 13 h 40, d'après les statistiques). À mettre à jour à la main. */
-const PREMIER_COUP = 23;
+/* PREMIER_COUP : part réelle des joueurs qui ont gagné dès leur première partie.
+   Recalculée toutes les heures par .github/workflows/premier-coup.yml ; la valeur ci-dessous
+   (22 joueurs sur 97, le 22/12) ne sert que si le chiffre à jour est introuvable. */
+let PREMIER_COUP = 23;
+fetch('https://raw.githubusercontent.com/Jumpop1017/senbyoz/stats/premier.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
+  .then(d => { if (d && d.pct > 0 && d.pct <= 100) { PREMIER_COUP = Math.round(d.pct); ['eF', 'dF'].forEach(i => { if (!$(i).hidden) trophee(i); }); } }).catch(() => {});
 const duPremierCoup = () => !!mem.won && !mem.lostAt && (mem.tries || 1) <= 1;
 function trophee(id) {
   const e = $(id); e.hidden = !duPremierCoup(); if (e.hidden) return;

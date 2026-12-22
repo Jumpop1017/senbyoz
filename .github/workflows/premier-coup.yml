@@ -1,0 +1,25 @@
+name: Pourcentage du premier coup
+# Toutes les heures pendant le blind test (21 → 26 décembre), puis plus rien.
+on:
+  schedule:
+    - cron: '17 * 21-26 12 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: premier-coup
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/premier.mjs /tmp/premier.json
+        env:
+          UMAMI_SHARE_ID: ${{ secrets.UMAMI_SHARE_ID }}
+      # résultat rangé seul sur la branche « stats », lue par le jeu : le site n'est pas touché
+      - run: |
+          [ -f /tmp/premier.json ] || exit 0
+          mkdir /tmp/s && cd /tmp/s && git init -q -b stats && cp /tmp/premier.json .
+          git -c user.name=senbyoz-bot -c user.email=bot@users.noreply.github.com add premier.json
+          git -c user.name=senbyoz-bot -c user.email=bot@users.noreply.github.com commit -q -m "Pourcentage du premier coup"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stats
