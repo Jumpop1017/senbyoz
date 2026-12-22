@@ -344,6 +344,27 @@ button{-webkit-tap-highlight-color:transparent}
 .gv .bs p{margin:0;max-width:86%;background:#3c5bf6;color:#fff;border-radius:18px;padding:8px 13px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .gv .bs p.new{animation:inUp .6s cubic-bezier(.2,1.3,.4,1) both;box-shadow:0 0 18px rgba(60,91,246,.7)}
 .gv .bs time{color:var(--dim);font-size:11px}
+
+/* panneau « Groupe » : deux parties, Messages et Jeu (blind test) */
+.gtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:14px 18px 0;padding:4px;border-radius:12px;background:#171717;border:1px solid #242424}
+.gtabs button{all:unset;cursor:pointer;text-align:center;padding:9px 0;border-radius:9px;font-size:14px;color:var(--mute);transition:background .25s,color .25s}
+.gtabs button[aria-selected=true]{background:#fff;color:#000;font-weight:500}
+.gtabs button:focus-visible{outline:2px solid var(--lav)}
+.gp{flex:1;min-height:0;display:flex;flex-direction:column}
+.gp[hidden]{display:none}
+#gpJeu{overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px}
+#gpJeu .gs{padding-bottom:4px}
+.jb{padding:16px 18px 0}
+.jb h3{font-size:14px;font-weight:500;margin:0 0 10px}
+.jb p{margin:8px 0 0;color:var(--mute);font-size:12px;line-height:1.45}
+.jr{display:grid;grid-template-columns:minmax(0,132px) 1fr 30px;align-items:center;gap:10px;font-size:13px;padding:4px 0}
+.jr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ddd}
+.jr i{display:block;height:8px;border-radius:4px;background:#1f1f1f;overflow:hidden}
+.jr i u{display:block;height:100%;border-radius:4px;background:var(--lav)}
+.jr b{text-align:right;font-weight:600}
+.jw{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #1d1d1d;font-size:13px}
+.jw:first-of-type{border-top:0}
+.jw span{color:var(--mute);font-size:12px;text-align:right}
 </style>
 </head>
 <body>
@@ -362,9 +383,13 @@ button{-webkit-tap-highlight-color:transparent}
   <button class="gtab" id="gtab" hidden aria-label="Messages du groupe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/></svg><span>Groupe</span><b id="gbadge" hidden>0</b></button>
   <div class="gdim" id="gdim"></div>
   <aside class="gdr" id="gdr" aria-label="Messages du groupe" aria-hidden="true">
-    <div class="gh"><img src="/chat/projet.webp" alt=""><h2>Senbyoz projet<small>Messages envoyés par les visiteurs (5 max chacun)</small></h2><button class="gx" id="gx" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="gh"><img src="/chat/projet.webp" alt=""><h2>Senbyoz projet<small id="gSub">Messages envoyés par les visiteurs (5 max chacun)</small></h2><button class="gx" id="gx" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="gtabs" role="tablist"><button role="tab" id="gtMsg" aria-controls="gpMsg" aria-selected="true">Messages</button><button role="tab" id="gtJeu" aria-controls="gpJeu" aria-selected="false">Jeu</button></div>
+    <div class="gp" id="gpMsg" role="tabpanel" aria-labelledby="gtMsg">
     <div class="gs"><div><small>Notifs vues</small><b id="gN1">–</b></div><div><small>Conversations ouvertes</small><b id="gN2">–</b></div><div><small>Clics sur le lien</small><b id="gN3">–</b></div></div>
     <div class="gl" id="gl"><div class="empty">Chargement…</div></div>
+    </div>
+    <div class="gp" id="gpJeu" role="tabpanel" aria-labelledby="gtJeu" hidden><div class="empty">Chargement…</div></div>
   </aside>
 
   <div class="main">
@@ -778,7 +803,7 @@ const GROUPE = { t0: Date.parse('2026-12-17T00:00:00-04:00'), data: new Map(), l
 let gSeen = 0; try { gSeen = +localStorage.getItem('senbyozGroupeVu') || 0; } catch (_) {}
 function gOpen(on) {
   $('gdr').classList.toggle('on', on); $('gdim').classList.toggle('on', on); $('gdr').setAttribute('aria-hidden', !on);
-  if (on) { gSeen = Date.now(); try { localStorage.setItem('senbyozGroupeVu', gSeen); } catch (_) {} gBadge(); loadGroupe(); }
+  if (on) { gSeen = Date.now(); try { localStorage.setItem('senbyozGroupeVu', gSeen); } catch (_) {} gBadge(); loadGroupe(); loadJeu(); }
 }
 $('gtab').addEventListener('click', () => gOpen(true));
 $('gnav').addEventListener('click', e => { e.preventDefault(); gOpen(true); });
@@ -823,6 +848,58 @@ function drawGroupe(fresh = []) {
     const who = [r0.city, tel[r0.device] || r0.device].filter(Boolean).map(esc).join(' · ') || 'Visiteur';
     return `<div class="gv"><div class="who"><b>${who}</b><span>${a.length} / 5 · ${ilya(a[a.length - 1].t)}</span></div><div class="bs">${a.map(m => `<p class="${fresh.includes(m.id) ? 'new' : ''}">${esc(m.message)}</p>`).join('')}</div></div>`;
   }).join('');
+}
+/* ---------- panneau « Groupe », partie « Jeu » : résultats du blind test (événements « Jeu · … » de /jeu/) ----------
+   Un joueur = une session Umami (même appareil, même connexion) : c'est une estimation. */
+const JEU = { t0: Date.parse('2026-12-21T00:00:00-04:00'), on: false, busy: false, ok: false };
+function gPart(jeu) {
+  JEU.on = jeu; $('gpJeu').hidden = !jeu; $('gpMsg').hidden = jeu;
+  $('gtJeu').setAttribute('aria-selected', jeu); $('gtMsg').setAttribute('aria-selected', !jeu);
+  $('gSub').textContent = jeu ? 'Résultats du blind test' : 'Messages envoyés par les visiteurs (5 max chacun)';
+  if (jeu) loadJeu();
+}
+$('gtMsg').addEventListener('click', () => gPart(false));
+$('gtJeu').addEventListener('click', () => gPart(true));
+async function loadJeu() {
+  if (!JEU.on || JEU.busy || !wid || document.hidden || !$('gdr').classList.contains('on')) return; JEU.busy = true;
+  try {
+    const qs = q([JEU.t0, Date.now()]), vals = (ev, k) => api(`/websites/${wid}/event-data/values?${qs}&event=${encodeURIComponent(ev)}&propertyName=${k}`);
+    const evs = async () => {
+      const out = [];
+      for (let p = 1; p <= 20; p++) {
+        const r = await api(`/websites/${wid}/events?${qs}&search=${encodeURIComponent('Jeu ·')}&pageSize=1000&page=${p}`), d = (r && r.data) || [];
+        out.push(...d); if (!d.length || out.length >= r.count) break;
+      }
+      return out;
+    };
+    const [list, man, tit] = await Promise.all([evs(), vals('Jeu · perdu', 'manche'), vals('Jeu · morceau choisi', 'titre')]);
+    drawJeu(list, man || [], tit || []); JEU.ok = true;
+  } catch (_) { if (!JEU.ok) $('gpJeu').innerHTML = '<div class="empty">Impossible de charger les résultats. Nouvel essai dans quelques secondes.</div>'; }
+  finally { JEU.busy = false; }
+}
+function drawJeu(list, man, tit) {
+  const by = new Map(), n = { 'Jeu · partie lancée': 0, 'Jeu · perdu': 0, 'Jeu · gagné': 0, 'Jeu · drive ouvert': 0 };
+  for (const e of list.slice().sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))) {
+    if (!/^Jeu · /.test(e.eventName || '')) continue;
+    if (e.eventName in n) n[e.eventName]++;
+    if (!by.has(e.sessionId)) by.set(e.sessionId, { city: e.city, country: e.country, tries: 0, won: 0 });
+    const j = by.get(e.sessionId);
+    if (e.eventName === 'Jeu · partie lancée' && !j.won) j.tries++;
+    if (e.eventName === 'Jeu · gagné' && !j.won) j.won = Date.parse(e.createdAt);
+  }
+  const box = $('gpJeu'), pl = [...by.values()].filter(j => j.tries || j.won);
+  if (!pl.length) { box.innerHTML = '<div class="empty">Aucune partie pour l’instant.</div>'; return; }
+  const win = pl.filter(j => j.won).sort((a, b) => b.won - a.won), first = win.filter(j => j.tries <= 1).length;
+  const tile = (t, v) => `<div><small>${t}</small><b>${v}</b></div>`;
+  const bars = (rows, vide) => { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.length ? rows.map(([t, v]) => `<div class="jr"><span title="${esc(t)}">${esc(t)}</span><i><u style="width:${Math.round(v / mx * 100)}%"></u></i><b>${fmt(v)}</b></div>`).join('') : `<p>${vide}</p>`; };
+  const mm = Object.fromEntries(man.map(r => [Math.round(+r.value), +r.total]));
+  const y = box.scrollTop;
+  box.innerHTML = `<div class="gs">${tile('Joueurs', fmt(pl.length))}${tile('Gagnants', fmt(win.length))}${tile('Ont gagné', Math.round(win.length / pl.length * 100) + ' %')}${tile('Parties lancées', fmt(n['Jeu · partie lancée']))}${tile('Parties perdues', fmt(n['Jeu · perdu']))}${tile('Drives ouverts', fmt(n['Jeu · drive ouvert']))}</div>
+    <div class="jb"><h3>Où ils perdent</h3>${man.length ? bars([3, 4, 5, 6, 7, 8].map(k => [`Titre ${k} / 8`, mm[k] || 0])) : '<p>Aucune partie perdue.</p>'}</div>
+    <div class="jb"><h3>Titres écoutés dans le drive</h3>${bars(tit.map(r => [String(r.value), +r.total]).sort((a, b) => b[1] - a[1]), 'Aucun titre écouté.')}</div>
+    <div class="jb"><h3>Les gagnants</h3>${win.length ? win.map(j => `<div class="jw"><b>${esc(j.city || paysNom(j.country))}</b><span>${j.tries <= 1 ? '1er essai' : j.tries + ' essais'} · ${ilya(j.won)}</span></div>`).join('') + `<p>${first} ${first > 1 ? 'ont' : 'a'} gagné du premier coup.</p>` : '<p>Personne n’a encore gagné.</p>'}
+    <p>Un joueur correspond à un téléphone sur une même connexion. Si quelqu’un passe de la 4G au wifi, il peut compter deux fois. La ville est approximative.</p></div>`;
+  box.scrollTop = y;
 }
 /* ---------- provenance : pays et villes des visiteurs (déduits par Umami de l'adresse IP, sans la garder) ---------- */
 let geoBy = 'country';
@@ -1199,6 +1276,7 @@ function start() {
     setInterval(() => shareId && !document.hidden && loadTotals(), 3000),
     setInterval(showFresh, 1000),
     setInterval(loadGroupe, 5000),
+    setInterval(loadJeu, 15000),
     setInterval(prefetch, 20000),
     setInterval(beat, 15000),
     setInterval(watchEvents, 3000),
