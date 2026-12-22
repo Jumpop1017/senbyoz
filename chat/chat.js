@@ -83,6 +83,9 @@
   '.sbzC .row{display:flex;align-items:flex-end;gap:8px;margin:2px 0;transition:margin .3s}.sbzC .row.bye{animation:sbzBye .22s ease both}' +
   '.sbzC .av{width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover;opacity:0;transform:scale(.4);transition:opacity .3s,transform .45s cubic-bezier(.2,1.5,.4,1);background:#222}' +
   '.sbzC .row.last .av{opacity:1;transform:none}' +
+  '.sbzC .avl{flex:none;display:block;position:relative;border-radius:50%;pointer-events:none;transition:transform .2s}' +
+  '.sbzC .avl::after{content:"";position:absolute;inset:-5px}' +
+  '.sbzC .row.last .avl{pointer-events:auto}.sbzC .avl:active{transform:scale(.86)}.sbzC .avl:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
   '.sbzC .bb{max-width:76%;background:#262626;border-radius:20px;padding:10px 15px;font-size:16px;line-height:1.35;word-wrap:break-word;overflow-wrap:anywhere;animation:sbzPop .55s cubic-bezier(.2,1.35,.35,1) both;transform-origin:left bottom;transition:transform .2s}' +
   '.sbzC .me{justify-content:flex-end}' +
   '.sbzC .me .bb{background:linear-gradient(135deg,#5b51f8,#3c7bf6);transform-origin:right bottom;animation:sbzSend .6s cubic-bezier(.2,1.3,.35,1) both}' +
@@ -245,15 +248,21 @@
   function down() { if (ls) requestAnimationFrame(function () { ls.scrollTop = ls.scrollHeight; }); }
   function add(html) { var d = document.createElement('div'); d.innerHTML = html; var el = d.firstChild; ls.appendChild(el); down(); return el; }
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  /* photo de profil → compte Instagram */
+  var INSTA = { saalva: ['Saalva', 'saal_va13'], maarcolme: ['Maarcolme', 'maarcolme13'] };
+  function photo(img) {
+    var i = INSTA[img.split('.')[0]];
+    return '<a class="avl" href="https://www.instagram.com/' + i[1] + '/" target="_blank" rel="noopener" data-insta="' + i[0] + '" aria-label="Instagram de ' + i[0] + '"><img class="av" src="' + BASE + img + '" alt=""></a>';
+  }
   function typing(who, img) {
-    var row = add('<div class="row last"><img class="av" src="' + BASE + img + '" alt=""><div class="bb ty"><u></u><u></u><u></u></div></div>');
+    var row = add('<div class="row last">' + photo(img) + '<div class="bb ty"><u></u><u></u><u></u></div></div>');
     var lbl = add('<div class="wr">' + who + ' écrit…</div>');
     return function () { row.classList.add('bye'); lbl.classList.add('bye'); return new Promise(function (r) { setTimeout(function () { row.remove(); lbl.remove(); r(); }, 200); }); };
   }
   function msg(img, html, nouveau) {
     var prevLast = nouveau ? null : ls.querySelector('.row.last.g-' + img.replace(/\W/g, ''));
     if (prevLast) prevLast.classList.remove('last');
-    return add('<div class="row last g-' + img.replace(/\W/g, '') + '"><img class="av" src="' + BASE + img + '" alt=""><div class="bb">' + html + '</div></div>');
+    return add('<div class="row last g-' + img.replace(/\W/g, '') + '">' + photo(img) + '<div class="bb">' + html + '</div></div>');
   }
   var LIEN = '<a class="lk" href="/sablier/?drive=1' + (TEST ? '&test=1' : '') + '" data-drive>drive.senbyoz.fr/mixtape-13</a>' +
     '<a class="card" href="/sablier/?drive=1' + (TEST ? '&test=1' : '') + '" data-drive><i>' + ICON.folder + '</i><span><b>MIXTAPE · SENBYOZ</b><small>Dossier partagé · 13 fichiers</small></span></a>';
@@ -338,6 +347,7 @@
   chatClick();
   function chatClick() {
     document.addEventListener('click', function (e) {
+      var i = e.target.closest && e.target.closest('[data-insta]'); if (i) { track('Instagram · ' + i.getAttribute('data-insta')); return; }
       var a = e.target.closest && e.target.closest('[data-drive]'); if (!a) return;
       e.preventDefault(); track('Notif · lien drive');
       try { if (history.state && history.state.sbzChat) history.replaceState(null, ''); } catch (_) {}
