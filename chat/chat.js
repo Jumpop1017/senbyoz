@@ -304,14 +304,28 @@
     msg('maarcolme.webp?v=1797929072', 'Ok je regarde ça taleur');
     lastT = tm;
     /* messages du visiteur et 2e message de Maarcolme, dans l'ordre où ils sont arrivés */
-    var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 }); if (mem.s3) items.push({ s3: 1, t: mem.s3 }); if (mem.m4) items.push({ m4: 1, t: mem.m4 });
-    items.sort(function (a, b) { return a.t - b.t; }).forEach(function (m) { if (m.m2) maar2(m.t); else if (m.m4) maar2(m.t, M4); else if (m.s3) saal3(m.t); else mineT(m); });
+    var items = mem.sent.slice(); if (mem.m2) items.push({ m2: 1, t: mem.m2 }); if (mem.s3) items.push({ s3: 1, t: mem.s3 }); if (mem.m4) items.push({ m4: 1, t: mem.m4 }); if (mem.h5) items.push({ h5: 1, t: mem.h5 });
+    items.sort(function (a, b) { return a.t - b.t; }).forEach(function (m) { if (m.m2) maar2(m.t); else if (m.h5) maar2(m.t, H5); else if (m.m4) maar2(m.t, M4); else if (m.s3) saal3(m.t); else mineT(m); });
     requestAnimationFrame(function () { ls.scrollTop = ls.scrollHeight; setTimeout(function () { ls.classList.remove('nof'); }, 50); });
-    setTimeout(relance, 700);
+    setTimeout(function () { perso().then(relance); }, 700);
   }
   /* après une victoire au blind test : Maarcolme revient dans la conversation */
   var M2 = 'Oh j’ai regardé mais y’a que 2 sons qui jouent frr', M4 = 'épi nou ka di kwa ?';
   function gagne() { if (TEST) { try { return sessionStorage.getItem('senbyozTestWin') === '1'; } catch (_) { return false; } } try { return !!JSON.parse(localStorage.getItem('senbyozJeu') || '{}').won; } catch (_) { return false; } }
+  /* réponse unique : seulement l'appareil qui a écrit « Salut l'ia » le 23/12 vers 16 h 53 (Paris) */
+  var H5 = 'Comment tu vas l’humain ? 🧠🧠', H0 = Date.parse('2026-12-23T16:53:02+01:00');
+  function vise() { return mem.sent.some(function (m) { return /^salut l.ia$/i.test(m.m) && Math.abs(m.t - H0) < 5 * 60e3; }); }
+  async function perso() {
+    if (mem.h5 || busy || !vise()) return;
+    busy = true;
+    await wait(600);
+    var t = Date.now(); if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
+    add('<div class="nm">Maarcolme</div>');
+    var stop = typing('Maarcolme', 'maarcolme.webp?v=1797929072'); await wait(1900); await stop();
+    mem.h5 = t = Date.now(); save(mem); lastT = t; msg('maarcolme.webp?v=1797929072', H5, true);
+    track('Groupe · réponse perso vue');
+    busy = false; badge();
+  }
   function maar2(t, txt) {
     if (t - lastT > ECART) add('<div class="tm">' + quand(t) + '</div>');
     lastT = t; add('<div class="nm">Maarcolme</div>'); return msg('maarcolme.webp?v=1797929072', txt || M2, true);
@@ -401,7 +415,7 @@
   /* ---------- icône de la conversation sur l'accueil, en face des stories ---------- */
   var icon = null;
   function badge() {
-    if (!icon) return; var on = !mem.opened || (gagne() && !(mem.m2 && mem.m4)), b = icon.querySelector('.nb');
+    if (!icon) return; var on = !mem.opened || (gagne() && !(mem.m2 && mem.m4)) || (!mem.h5 && vise()), b = icon.querySelector('.nb');
     if (on && !b) icon.querySelector('.o').insertAdjacentHTML('beforeend', '<b class="nb">1</b>'); else if (!on && b) b.remove();
   }
   function showIcon() {
