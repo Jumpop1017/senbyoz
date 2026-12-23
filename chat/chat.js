@@ -1,9 +1,9 @@
 /* Senbyoz — fausse notification « Nouveau message » + conversation de groupe animée.
-   Visible du 17/12/2026 au 22/12/2026 23:59 (heure de Martinique), à chaque visite, 5 s après l'ouverture.
+   Visible du 17/12/2026 au 23/12/2026 midi (heure de Martinique), à chaque visite, 5 s après l'ouverture.
    Le visiteur peut écrire 5 messages au maximum : ils arrivent dans le tableau de bord (événement « Message chat »). */
 (function () {
   if (window.__senbyozChat) return; window.__senbyozChat = 1;
-  var FIN = Date.parse('2026-12-23T00:00:00-04:00');
+  var FIN = Date.parse('2026-12-23T12:00:00-04:00');
   var q = location.search;
 
   /* ?test=1 : parcours de test complet (notif → conversation → drive → jeu → récompense),
