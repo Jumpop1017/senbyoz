@@ -47,7 +47,7 @@
   try { if (history.state && history.state.sbzChat) history.replaceState(null, ''); } catch (_) {}
   /* après le 22/12 : plus de notification, mais ceux qui ont ouvert la conversation gardent l'icône */
   var ended = Date.now() > FIN && !/[?&]chat=1/.test(q) && !TEST;
-  if (ended && !mem.opened) return;
+  if (ended && !mem.opened && !mem.recu) return;   /* recu = a déjà reçu la notification */
 
   /* ---------- styles ---------- */
   var css = '' +
@@ -61,6 +61,9 @@
   '.sbzN img{width:52px;height:52px;border-radius:13px;background:#fff;flex:none;display:block}' +
   '.sbzN b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}' +
   '.sbzN span{display:block;font-size:15px;font-weight:500;line-height:1.3}' +
+  '.sbzN .im{position:relative;flex:none;display:block}' +
+  '.sbzN .im i{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b4a;color:#fff;font:700 12px/22px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35);transform:scale(0)}' +
+  '.sbzN.on .im i{animation:sbzPop .5s .75s cubic-bezier(.2,1.7,.4,1) both}' +
   '.sbzN .tx{min-width:0;flex:1}' +
   '.sbzN small{position:absolute;right:14px;top:10px;font-size:12px;opacity:.85}' +
   '.sbzV{position:fixed;inset:0;z-index:2147483600;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease}.sbzV.on{opacity:.6}' +
@@ -161,14 +164,16 @@
 
   /* ---------- la notification ---------- */
   function showNotif() {
-    if (chat && chat.classList.contains('on')) return;
+    if (mem.opened || (chat && chat.classList.contains('on'))) return;
     mount();
     notif = document.createElement('div');
     notif.className = 'sbzN'; notif.setAttribute('role', 'button'); notif.setAttribute('aria-label', 'Nouveau message de @saal_va13 et @maarcolme13');
-    notif.innerHTML = '<img src="' + BASE + 'notif.webp" alt=""><div class="tx"><b>@saal_va13, @maarcolme13…</b><span>Nouveau message</span></div>';
+    notif.innerHTML = '<span class="im"><img src="' + BASE + 'notif.webp" alt=""><i>1</i></span><div class="tx"><b>@saal_va13, @maarcolme13…</b><span>Nouveau message</span></div>';
     document.body.appendChild(notif);
     requestAnimationFrame(function () { requestAnimationFrame(function () { notif.classList.add('on'); }); });
     track('Notif · vue');
+    if (!mem.recu) { mem.recu = Date.now(); save(mem); }
+    setTimeout(showIcon, 900);   /* l'icône « Groupe » arrive avec sa pastille rouge */
     var y0 = null, dy = 0;
     notif.addEventListener('pointerdown', function (e) { y0 = e.clientY; dy = 0; clearTimeout(hideT); notif.style.transition = 'none'; });
     notif.addEventListener('pointermove', function (e) { if (y0 == null) return; dy = Math.min(0, e.clientY - y0); notif.style.transform = 'translate(-50%,' + dy + 'px)'; });
@@ -188,9 +193,10 @@
   /* ---------- la conversation ---------- */
   var held = false;
   function openChat(via) {
-    mount(); track(via === 'icone' ? 'Groupe · rouvert' : 'Notif · ouverte');
     var first = !mem.opened;
+    mount(); track(via === 'icone' && !first ? 'Groupe · rouvert' : 'Notif · ouverte');
     if (first) { mem.opened = mem.ts = Date.now(); save(mem); }
+    hideNotif(true); badge();
     if (!chat) build();
     held = !!(window.senbyozAudio && window.senbyozAudio.hold && window.senbyozAudio.hold());
     fit();
@@ -377,6 +383,7 @@
   /* ---------- départ : 5 s après l'ouverture de la page ---------- */
   function go() {
     if (mem.opened) { showIcon(); retour(); return; }
+    if (mem.recu) showIcon();   /* notification déjà reçue mais jamais ouverte : la pastille l'attend */
     if (!ended) setTimeout(showNotif, DELAI);
   }
   /* ---------- retour depuis le drive (geste retour ou bouton) : on retombe dans la conversation,
@@ -394,11 +401,11 @@
   /* ---------- icône de la conversation sur l'accueil, en face des stories ---------- */
   var icon = null;
   function badge() {
-    if (!icon) return; var on = gagne() && !(mem.m2 && mem.m4), b = icon.querySelector('.nb');
+    if (!icon) return; var on = !mem.opened || (gagne() && !(mem.m2 && mem.m4)), b = icon.querySelector('.nb');
     if (on && !b) icon.querySelector('.o').insertAdjacentHTML('beforeend', '<b class="nb">1</b>'); else if (!on && b) b.remove();
   }
   function showIcon() {
-    if (icon || !mem.opened) return;
+    if (icon || !(mem.opened || mem.recu)) return;
     var head = document.querySelector('header'); if (!head || !head.querySelector('h1 .logo')) return;   /* accueil seulement */
     mount();
     if (getComputedStyle(head).position === 'static') head.style.position = 'relative';
