@@ -188,6 +188,22 @@ svg{display:block}
 .geo .gc b{display:block;font-size:16px;font-weight:600}.geo .gc small{color:var(--mute);font-size:11px}
 .geo .gbar{grid-column:2;height:4px;border-radius:4px;background:#232323;overflow:hidden;margin-top:4px}
 .geo .gbar>div{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--lav2),var(--lav));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.gwrap{display:grid}
+.globe{position:relative;width:min(100% - 28px,360px);aspect-ratio:1;margin:14px auto 6px;border-radius:50%;overflow:visible;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:0;transition:opacity .8s}
+.globe.pret{opacity:1}.globe.tient{cursor:grabbing}.globe:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none}
+.glt{position:absolute;left:0;top:0;z-index:2;pointer-events:none;background:rgba(20,20,26,.94);border:1px solid #3a3650;border-radius:11px;padding:6px 11px;font-size:13px;line-height:1.35;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.glt[hidden]{display:none}.glt b{font-weight:600}.glt span{display:block;color:var(--lav1);font-size:12px}
+.gzo{display:flex;justify-content:center;gap:8px;padding-bottom:16px}
+.gzo button{all:unset;cursor:pointer;width:44px;height:36px;border-radius:10px;border:1px solid #2a2a2a;background:#1b1b1b;text-align:center;font-size:19px;line-height:36px;color:var(--ink)}
+.gzo button:active{background:#2a2a2a}.gzo button:focus-visible,.gplus:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+#gside{position:sticky;top:12px;align-self:start}
+@media (max-width:719px){#gside{position:static}}
+.glist{border-top:1px solid var(--line)}
+.geo .grow[data-cc]{cursor:pointer}.geo .grow[hidden]{display:none}
+.gplus{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-top:1px solid var(--line);color:var(--lav1);font-size:13px;font-weight:500}
+.gplus[hidden]{display:none}.gplus svg{width:14px;height:14px;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}.gplus[aria-expanded=true] svg{transform:rotate(180deg)}
+@media (min-width:720px){.gwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.gwrap.sans{grid-template-columns:1fr}.glist{border-top:0;border-left:1px solid var(--line);min-height:100%}}
 .geo .empty{padding:22px 18px;color:var(--mute);font-size:13px;text-align:center}
 /* section Stories */
 .stp .sbx{display:grid;gap:0}
@@ -495,7 +511,12 @@ button{-webkit-tap-highlight-color:transparent}
                 <button data-g="country" aria-pressed="true">Pays</button><button data-g="city" aria-pressed="false">Villes</button>
               </div>
             </div>
-            <div id="geoRows"><div class="empty">Chargement…</div></div>
+            <div class="gwrap" id="gwrap">
+              <div id="gside"><div class="globe" id="globe" tabindex="0" role="img" aria-label="Globe des pays des visiteurs. Flèches du clavier pour le faire tourner."></div>
+              <div class="gzo"><button data-z=".67" aria-label="Dézoomer">−</button><button data-z="1.5" aria-label="Zoomer">+</button></div></div>
+              <div class="glist"><div id="geoRows"><div class="empty">Chargement…</div></div>
+              <button class="gplus" id="geoPlus" aria-expanded="false" aria-controls="geoRows" hidden><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
+            </div>
           </section>
 
           <section class="panel stp geo" data-in>
@@ -521,6 +542,7 @@ button{-webkit-tap-highlight-color:transparent}
   </div>
 </div>
 
+<script src="globe.js?v=1"></script>
 <script>
 {
 const SHARE_API = 'https://cloud.umami.is/analytics/eu/api/share/';
@@ -945,27 +967,47 @@ $('geoBy').addEventListener('click', e => {
 moveGeo();
 addEventListener('resize', moveGeo);
 document.fonts && document.fonts.ready.then(moveGeo);
+/* Liste stable : les lignes sont mises à jour sur place (jamais reconstruites), les ex æquo gardent un ordre fixe,
+   et seules les premières sont montrées tant que la liste n'est pas dépliée. */
+const GEO_N = 4; let geoOuvert = false; try { geoOuvert = localStorage.getItem('senbyozGeo') === '1'; } catch (_) {}
+let globe = null;
+try { globe = window.SenbyozGlobe && SenbyozGlobe($('globe'), { nom: paysNom, drapeau }); } catch (_) {}
+if (!globe) { $('gside').remove(); $('gwrap').classList.add('sans'); }
+else $('gside').querySelector('.gzo').addEventListener('click', e => { const b = e.target.closest('button'); if (b) globe.zoom(+b.dataset.z); });
+const setTxt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+$('geoPlus').addEventListener('click', () => { geoOuvert = !geoOuvert; try { localStorage.setItem('senbyozGeo', geoOuvert ? '1' : '0'); } catch (_) {} drawGeo(); });
+$('geoRows').addEventListener('click', e => { const r = e.target.closest('.grow[data-cc]'); if (r && globe) { globe.vers(r.dataset.cc); const g = $('globe').getBoundingClientRect(); if (g.top < 0 || g.bottom > innerHeight) $('globe').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
 function drawGeo(fresh) {
   if (!cur) return;
-  const list = (geoBy === 'city' ? cur.cities : cur.countries) || null;
-  if (list === null) { $('geoRows').innerHTML = `<div class="empty">${geoBy === 'city' ? 'Villes indisponibles pour le moment.' : 'Chargement…'}</div>`; return; }
-  const items = list.filter(r => r && r.y > 0).slice(0, 10);
-  if (!items.length) { $('geoRows').innerHTML = '<div class="empty">Aucun visiteur sur cette période.</div>'; return; }
-  const total = items.reduce((a, r) => a + r.y, 0), max = Math.max(...items.map(r => r.y));
-  const old = {}; for (const r of $('geoRows').querySelectorAll('.grow')) old[r.dataset.k] = r.querySelector('.gbar>div').style.width;
-  $('geoRows').innerHTML = items.map(r => {
-    const city = geoBy === 'city', cc = city ? (r.country || '') : r.x;
-    const name = city ? (r.x || 'Ville inconnue') : paysNom(r.x), sub = city ? (cc ? paysNom(cc) : '') : `${Math.round(r.y / total * 100)} % des visiteurs`;
-    const k = esc(geoBy + ':' + r.x), wv = (r.y / max * 100).toFixed(1) + '%';
-    return `<div class="grow" data-t3d="2.5,1.02,0" data-k="${k}" data-w="${wv}" style="position:relative">
-      <span class="flag">${drapeau(cc)}</span>
-      <div class="gn">${esc(name)}</div>
-      <div class="gc"><b>${fmt(r.y)}</b><small>visiteur${r.y > 1 ? 's' : ''}</small></div>
-      <div class="gs">${esc(sub)}</div>
-      <div class="gbar"><div style="width:${fresh ? '0%' : (old[k] || '0%')}"></div></div>
-    </div>`;
-  }).join('');
-  requestAnimationFrame(() => requestAnimationFrame(() => { for (const r of $('geoRows').children) { const b = r.querySelector('.gbar>div'); if (b) b.style.width = r.dataset.w; } }));
+  if (globe && cur.countries) globe.data(cur.countries);
+  const city = geoBy === 'city', list = (city ? cur.cities : cur.countries) || null, box = $('geoRows'), plus = $('geoPlus');
+  const vide = t => { box.innerHTML = `<div class="empty">${t}</div>`; plus.hidden = true; };
+  if (list === null) return vide(city ? 'Villes indisponibles pour le moment.' : 'Chargement…');
+  const nomDe = r => city ? (r.x || 'Ville inconnue') : paysNom(r.x), cle = r => geoBy + ':' + (r.x || '') + (city ? ':' + (r.country || '') : '');
+  const items = list.filter(r => r && r.y > 0).sort((a, b) => b.y - a.y || nomDe(a).localeCompare(nomDe(b), 'fr') || (cle(a) < cle(b) ? -1 : 1));
+  if (!items.length) return vide('Aucun visiteur sur cette période.');
+  const total = items.reduce((a, r) => a + r.y, 0), max = items[0].y;
+  const deja = {}, haut = {}; for (const el of [...box.children]) { if (el.dataset.k) { deja[el.dataset.k] = el; if (!el.hidden) haut[el.dataset.k] = el.offsetTop; } else el.remove(); }
+  const neuves = [];
+  items.forEach((r, i) => {
+    const k = cle(r), cc = (city ? r.country : r.x) || '', pc = r.y / total * 100; let el = deja[k]; delete deja[k];
+    if (!el) {
+      el = document.createElement('div'); el.className = 'grow'; el.dataset.k = k; el.dataset.t3d = '2.5,1.02,0'; el.style.position = 'relative'; if (cc) el.dataset.cc = cc.toUpperCase();
+      el.innerHTML = '<span class="flag"></span><div class="gn"></div><div class="gc"><b></b><small></small></div><div class="gs"></div><div class="gbar"><div style="width:0%"></div></div>'; neuves.push(el);
+    } else if (fresh) { el.querySelector('.gbar>div').style.width = '0%'; }
+    const [fl, gn, gc, gs, gb] = el.children;
+    setTxt(fl, drapeau(cc)); setTxt(gn, nomDe(r)); setTxt(gc.firstChild, fmt(r.y)); setTxt(gc.lastChild, 'visiteur' + (r.y > 1 ? 's' : ''));
+    setTxt(gs, city ? (cc ? paysNom(cc) : '') : (pc < 1 ? '< 1' : Math.round(pc)) + ' % des visiteurs');
+    el.dataset.w = (r.y / max * 100).toFixed(1) + '%'; el.hidden = !geoOuvert && i >= GEO_N;
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+  });
+  for (const k in deja) deja[k].remove();
+  /* un pays qui en dépasse un autre glisse à sa nouvelle place */
+  if (!fresh) for (const el of box.children) { const h = haut[el.dataset.k]; if (!el.hidden && h != null && h !== el.offsetTop) el.animate([{ transform: `translateY(${h - el.offsetTop}px)` }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.3,1.2,.5,1)' }); }
+  const barres = () => { for (const el of box.children) { const b = el.querySelector('.gbar>div'); if (b && b.style.width !== el.dataset.w) b.style.width = el.dataset.w; } };
+  if (fresh || neuves.length) requestAnimationFrame(() => requestAnimationFrame(barres)); else barres();
+  plus.hidden = items.length <= GEO_N; plus.setAttribute('aria-expanded', geoOuvert);
+  setTxt(plus.firstChild, geoOuvert ? 'Réduire la liste' : `Voir ${city ? 'les ' + items.length + ' villes' : 'les ' + items.length + ' pays'}`);
 }
 
 /* ---------- section Stories : vues par bulle + réponses des visiteurs ----------
@@ -1151,7 +1193,9 @@ async function fetchPeriod(p) {
   const needPrev = w.prev && Date.now() - c.prevAt > 15000;
   if (needPrev) jobs.push(api(`/websites/${wid}/stats?${q(w.prev)}`), api(`/websites/${wid}/metrics?${q(w.prev)}&type=event&limit=100`), api(`/websites/${wid}/metrics?${q(w.prev)}&type=city&limit=200`).catch(() => null));
   const [st, ev, ps, pe, pcity] = await Promise.all(jobs);
-  const [countries, cities] = await geo, g = cleanGeo(countries, cities);
+  const [countries, cities] = await geo, ok = Array.isArray(countries) && Array.isArray(cities);
+  /* une requête ratée ne vide plus la liste : on garde la dernière provenance connue */
+  const g = ok || !c.geo ? cleanGeo(countries, cities) : c.geo; if (ok) c.geo = g;
   c.cur = { visitors: Math.max(0, val(st.visitors) - g.bots), ...correct(tally(ev), w.cur), countries: g.countries, cities: g.cities };
   if (!w.prev) c.prev = null; else if (needPrev) { c.prev = { visitors: Math.max(0, val(ps.visitors) - cleanGeo(null, pcity).bots), ...correct(tally(pe), w.prev) }; c.prevAt = Date.now(); }
   return c;
